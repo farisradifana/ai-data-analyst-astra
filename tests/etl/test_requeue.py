@@ -127,3 +127,15 @@ def test_discover_reads_base_file_then_daily_files(tmp_path):
             csv.writer(f).writerow(HEADERS["sales_transactions"])
     names = [n for n, _ in discover(tmp_path)["sales_transactions"]]
     assert names == ["sales_transactions.csv", "sales_transactions/2026-11-19.csv", "sales_transactions/2026-11-20.csv"]
+
+
+def test_discover_reads_dated_files_in_raw_data_root(tmp_path):
+    _write(tmp_path)
+    for name in ("sales_transactions_20261120.csv", "sales_transactions_20261119.csv",
+                 "sales_transactions_backup.csv", "customers_20261119.csv"):
+        with (tmp_path / name).open("w", encoding="utf-8", newline="") as f:
+            csv.writer(f).writerow(HEADERS["sales_transactions"])
+    found = discover(tmp_path)
+    assert [n for n, _ in found["sales_transactions"]] == [
+        "sales_transactions.csv", "sales_transactions_20261119.csv", "sales_transactions_20261120.csv"]
+    assert "customers_20261119.csv" in [n for n, _ in found["customers"]]

@@ -207,7 +207,7 @@ def run_alerts(summary: dict, trigger: str, seconds: float, policy: dict | None 
     if trigger == "SCHEDULED" and new_files == 0 and policy["stale_source_warn_on_scheduled"]:
         alerts.append(Alert("STALE_SOURCE", WARNING,
                             f"[ASTRA ETL] WARNING - run {run} - no new source files\n"
-                            "The scheduled run found no new file in raw-data/<table>/."))
+                            "The scheduled run found no new file (raw-data/<table>_YYYYMMDD.csv or raw-data/<table>/*.csv)."))
     return alerts
 
 

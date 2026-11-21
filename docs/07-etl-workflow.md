@@ -47,7 +47,7 @@ flowchart TD
    Credentials come from `.env`; the CA file path comes from `DATABASE_SSLROOTCERT`.
 3. **Lock.** A load takes the session advisory lock (`pg_try_advisory_lock`). A second load stops with "another ETL run is in progress". A dry run takes no lock.
 4. **Read state** (`load.read_state`): registered files from `dataset.source_file`, all rows in `dataset.quarantine_record`, and every primary key already loaded.
-5. **Find new files** (`load.new_files`, `transform.discover`). For each table the run looks at `raw-data/<table>.csv`, then `raw-data/<table>/*.csv` in name order.
+5. **Find new files** (`load.new_files`, `transform.discover`). For each table the run looks at `raw-data/<table>.csv`, then `raw-data/<table>_YYYYMMDD.csv`, then `raw-data/<table>/*.csv`, each in name order.
    - A file already registered with the same SHA-256 is skipped.
    - A registered file name with a different SHA-256 stops the run with an error. Ingested files are never re-read.
    - A new name whose content equals a registered file of the same table is skipped with a log line.

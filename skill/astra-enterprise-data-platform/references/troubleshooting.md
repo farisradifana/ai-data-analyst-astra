@@ -16,7 +16,7 @@
 | `LLM_MODEL` rejected at build | Value is `provider/model` or has spaces | Plain model id |
 | `.cmd` launcher behaves oddly after an edit | File saved with LF line endings | Rewrite with CRLF; check an unknown command still exits 2 |
 | ETL stops: "changed after it was loaded" | A registered source file was edited | Restore it; put new data in a new file under `raw-data/<table>/` |
-| Daily files ignored | Named `raw-data/<table>_<date>.csv` | Only `raw-data/<table>.csv` and `raw-data/<table>/*.csv` are read |
+| Daily files ignored | Name is not `<table>_YYYYMMDD.csv` | Read: `raw-data/<table>.csv`, `raw-data/<table>_YYYYMMDD.csv`, `raw-data/<table>/*.csv` |
 | Quarantine row never graduates | Its parent is still in quarantine (`depends_on`) or the edit is still invalid | Fix the parent; `.\astra fix show` the row for its new label |
 | ETL "another ETL run is in progress" | Advisory lock held by a running or hung session | Wait for the run; a closed connection releases the lock |
 | `etl_run` row stuck in RUNNING | Process killed mid-load | Transaction rolled back; mark the run row FAILED after checking nothing else runs |

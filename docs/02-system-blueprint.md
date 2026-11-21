@@ -37,7 +37,7 @@ The dotted line is a plan only. The Laya n8n workflow `ASTRA_LAYA_DECISION_ENGIN
 
 ## Data flow
 
-1. A CSV file arrives in `raw-data/<table>.csv` or `raw-data/<table>/`. See [doc 04](04-source-inventory.md).
+1. A CSV file arrives in `raw-data/<table>.csv`, `raw-data/<table>_YYYYMMDD.csv` or `raw-data/<table>/`. See [doc 04](04-source-inventory.md).
 2. The scheduled task (daily 08:30 WIB) or a manual `.\astra etl` starts the ETL.
 3. The ETL reads only files it has not read before. It cleans each row, checks keys, and splits rows into
    loaded, quarantined and exact duplicates. It also rechecks every row already in quarantine.

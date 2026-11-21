@@ -1,9 +1,13 @@
 # 21 — Change log
 
-Last checked: 2026-11-18
+Last checked: 2026-11-21
 
 Built from `git log` (date, short hash, subject). Newest first. Dates are commit dates.
 
+
+## 2026-11-21
+
+- ETL reads daily files directly in `raw-data/` named `<table>_YYYYMMDD.csv` (no sub-folder needed); replaces the 2026-11-18 decision (doc 04)
 
 ## 2026-11-18
 
