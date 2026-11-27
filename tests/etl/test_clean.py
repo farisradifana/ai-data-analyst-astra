@@ -109,3 +109,15 @@ def test_pii_sentinels_become_null():
 
 def test_name_title_case():
     assert c.name("  INDRA   PERMATA ") == "Indra Permata"
+
+
+def test_company_name_keeps_legal_forms():
+    for raw in (" pt prima saputra indonesia ", "PT PRIMA SAPUTRA INDONESIA", "Pt Prima Saputra Indonesia",
+                "PT. Prima  Saputra Indonesia"):
+        assert c.company_name(raw) == "PT Prima Saputra Indonesia"
+    assert c.company_name("cv sinar hidayat mandiri") == "CV Sinar Hidayat Mandiri"
+    assert c.company_name("ud berkah kusuma") == "UD Berkah Kusuma"
+    assert c.company_name("pt astra otoparts tbk") == "PT Astra Otoparts Tbk"
+    assert c.company_name("Prima Sentosa") == "Prima Sentosa"
+    with pytest.raises(c.CleanError):
+        c.company_name("N/A")

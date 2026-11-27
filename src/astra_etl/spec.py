@@ -71,7 +71,7 @@ SPECS: tuple[TableSpec, ...] = (
        row_rules=(("MANAGER_IS_SELF", lambda r: r["manager_id"] != r["employee_id"]),)),
     TableSpec("suppliers", "supplier_id", (
         _col("supplier_id", ident),
-        _col("supplier_name", c.name),
+        _col("supplier_name", c.company_name),
         _col("contact_name", partial(c.name, nullable=True)),
         _col("email", c.email),
         _col("phone", c.phone),
@@ -147,7 +147,7 @@ SPECS: tuple[TableSpec, ...] = (
         _col("expense_category", partial(c.code, allowed={"MAINTENANCE", "MARKETING", "OFFICE SUPPLIES", "TRAINING", "TRAVEL", "UTILITIES"})),
         _col("amount", c.money),  # D4: negative -> BUSINESS_RULE_VIOLATION
         _col("approval_status", partial(c.code, allowed={"APPROVED", "PENDING", "REJECTED"})),
-        _col("vendor_name", c.name),
+        _col("vendor_name", c.company_name),
     ), fks=(("submitted_by_employee_id", "employees", False),)),
     TableSpec("attendance", "attendance_id", (
         _col("attendance_id", ident),

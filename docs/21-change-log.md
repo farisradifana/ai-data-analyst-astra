@@ -1,9 +1,13 @@
 # 21 — Change log
 
-Last checked: 2026-11-21
+Last checked: 2026-11-27
 
 Built from `git log` (date, short hash, subject). Newest first. Dates are commit dates.
 
+
+## 2026-11-27
+
+- ETL cleaner `company_name()` for `suppliers.supplier_name` and `expenses.vendor_name`: legal forms keep standard spelling (`PT Prima Saputra Indonesia`, not `Pt ...`); migration `20261127090000_company_name_legal_forms.sql` fixed 1,500 supplier and 30,835 expense rows (applied 2026-11-27 via the Supabase connector)
 
 ## 2026-11-21
 

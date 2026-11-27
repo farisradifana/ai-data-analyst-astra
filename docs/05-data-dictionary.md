@@ -75,7 +75,7 @@ Meanings are taken from the column names and constraints. Grants come from `2026
 | Column | Type | Null | Meaning | Source | Rule | PII / reporting |
 |---|---|---|---|---|---|---|
 | `supplier_id` | text, PK | N | Supplier key | same | ID | Readable |
-| `supplier_name` | text, 1–200 chars | N | Supplier company name | same | NAME | Readable |
+| `supplier_name` | text, 1–200 chars | N | Supplier company name, e.g. `PT Prima Saputra Indonesia` | same | COMPANY_NAME (Title Case; PT, CV, UD, PD in capitals; Tbk) | Readable |
 | `contact_name` | text, max 200 | Y | Contact person | same | NAME, nullable | PII. Denied |
 | `email` | text, max 254 | Y | Contact email | same | EMAIL | PII. Denied |
 | `phone` | text, max 32 | Y | Contact phone | same | PHONE | PII. Denied |
@@ -170,7 +170,7 @@ Meanings are taken from the column names and constraints. Grants come from `2026
 | `expense_category` | text | N | MAINTENANCE, MARKETING, OFFICE SUPPLIES, TRAINING, TRAVEL or UTILITIES | same | CODE | Readable |
 | `amount` | numeric(18,2), at least 0 | N | Expense amount in IDR. `unknown` or negative goes to quarantine (D4) | same | MONEY | Readable |
 | `approval_status` | text | N | APPROVED, PENDING or REJECTED | same | CODE | Readable |
-| `vendor_name` | text, 1–200 chars | N | Vendor | same | NAME | Readable |
+| `vendor_name` | text, 1–200 chars | N | Vendor company name, e.g. `CV Hidayat` | same | COMPANY_NAME (as supplier_name) | Readable |
 
 ## attendance
 

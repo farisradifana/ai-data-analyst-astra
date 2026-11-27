@@ -61,6 +61,19 @@ def name(v: str | None, *, nullable: bool = False) -> str | None:
     return s.title()
 
 
+# Indonesian legal-entity forms: written in capitals, except the "Tbk" (listed company) suffix.
+_LEGAL_FORMS = {"PT": "PT", "CV": "CV", "UD": "UD", "PD": "PD", "TBK": "Tbk"}
+
+
+def company_name(v: str | None, *, nullable: bool = False) -> str | None:
+    """Company names: like name(), but legal forms keep their standard spelling.
+    ' pt prima saputra indonesia ' / 'PT. PRIMA SAPUTRA INDONESIA' -> 'PT Prima Saputra Indonesia'."""
+    s = name(v, nullable=nullable)
+    if s is None:
+        return None
+    return " ".join(_LEGAL_FORMS.get(w.rstrip(".").upper(), w) for w in s.split(" "))
+
+
 def identifier(v: str | None, *, nullable: bool = False) -> str | None:
     s = optional(v)
     if s is None:
