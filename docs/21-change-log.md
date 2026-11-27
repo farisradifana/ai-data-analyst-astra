@@ -1,9 +1,13 @@
 # 21 — Change log
 
-Last checked: 2026-11-27
+Last checked: 2026-11-28
 
 Built from `git log` (date, short hash, subject). Newest first. Dates are commit dates.
 
+
+## 2026-11-28
+
+- 23 procurement rows with an empty `supplier_id` in `raw-data/procurement.csv` now point to an imputed supplier: the most-used PT supplier of the same product (tie: lowest `supplier_id`; 21 of 23 are ties). Owner request; estimate, not source data. Migration `20261128090000_procurement_impute_missing_supplier.sql` lists the 23 pairs (applied 2026-11-28 via the Supabase connector)
 
 ## 2026-11-27
 
