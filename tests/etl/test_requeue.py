@@ -132,10 +132,13 @@ def test_discover_reads_base_file_then_daily_files(tmp_path):
 def test_discover_reads_dated_files_in_raw_data_root(tmp_path):
     _write(tmp_path)
     for name in ("sales_transactions_20261120.csv", "sales_transactions_20261119.csv",
-                 "sales_transactions_backup.csv", "customers_20261119.csv"):
+                 "sales_transactions_202611.csv", "customers_20261119.csv", "customers_.csv", "notes_2026.csv"):
         with (tmp_path / name).open("w", encoding="utf-8", newline="") as f:
             csv.writer(f).writerow(HEADERS["sales_transactions"])
     found = discover(tmp_path)
     assert [n for n, _ in found["sales_transactions"]] == [
-        "sales_transactions.csv", "sales_transactions_20261119.csv", "sales_transactions_20261120.csv"]
-    assert "customers_20261119.csv" in [n for n, _ in found["customers"]]
+        "sales_transactions.csv", "sales_transactions_202611.csv",
+        "sales_transactions_20261119.csv", "sales_transactions_20261120.csv"]
+    customers = [n for n, _ in found["customers"]]
+    assert "customers_20261119.csv" in customers and "customers_.csv" not in customers
+    assert not any("notes_2026.csv" in n for files in found.values() for n, _ in files)

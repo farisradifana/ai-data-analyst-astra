@@ -24,7 +24,6 @@ from __future__ import annotations
 import csv
 import hashlib
 import pathlib
-import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Callable
@@ -147,13 +146,22 @@ def read_csv(path: pathlib.Path) -> tuple[list[str], list[tuple[int, dict]]]:
 
 def discover(raw_dir: pathlib.Path) -> dict[str, list[tuple[str, pathlib.Path]]]:
     """Source files per table, in this order:
-    raw-data/<table>.csv, then raw-data/<table>_YYYYMMDD.csv by name, then raw-data/<table>/*.csv by name."""
+    raw-data/<table>.csv, then raw-data/<table>_<anything>.csv by name (e.g. sales_transactions_20261119.csv,
+    sales_transactions_202611.csv), then raw-data/<table>/*.csv by name.
+    A top-level file belongs to the table with the longest matching name."""
+    names = sorted((s.name for s in SPECS), key=len, reverse=True)
+
+    def owner(file_name: str) -> str | None:
+        stem = file_name[:-4].lower() if file_name.lower().endswith(".csv") else None
+        if stem is None:
+            return None
+        return next((n for n in names if stem.startswith(n + "_") and len(stem) > len(n) + 1), None)
+
+    top = [p for p in raw_dir.glob("*_*.csv") if p.is_file()] if raw_dir.is_dir() else []
     found: dict[str, list[tuple[str, pathlib.Path]]] = {}
     for spec in SPECS:
         paths = [raw_dir / spec.file] if (raw_dir / spec.file).is_file() else []
-        dated = re.compile(rf"{re.escape(spec.name)}_\d{{8}}\.csv", re.IGNORECASE)
-        paths += sorted((p for p in raw_dir.glob(f"{spec.name}_*.csv") if p.is_file() and dated.fullmatch(p.name)),
-                        key=lambda p: p.name)
+        paths += sorted((p for p in top if owner(p.name) == spec.name), key=lambda p: p.name.lower())
         folder = raw_dir / spec.name
         if folder.is_dir():
             paths += sorted(p for p in folder.glob("*.csv") if p.is_file())

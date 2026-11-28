@@ -5,7 +5,7 @@ r"""ETL entry point. From the project folder, in PowerShell or cmd:
   .\astra notify ...     (see astra_etl/notify.py)
 
 Each run:
-  1. reads only source files not loaded before: raw-data/<table>.csv, raw-data/<table>_YYYYMMDD.csv
+  1. reads only source files not loaded before: raw-data/<table>.csv, raw-data/<table>_*.csv
      (e.g. raw-data/sales_transactions_20261119.csv) and raw-data/<table>/*.csv;
   2. rechecks every row in quarantine (with the edits made by .\astra fix set);
   3. loads what passes, removes graduated rows from quarantine (archived), quarantines the rest.

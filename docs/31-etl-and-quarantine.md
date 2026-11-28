@@ -27,7 +27,7 @@ It writes a counts-only summary to `reports/etl/last_run_summary.{json,md}`, whi
 
 **Each source file is read once.**
 
-- Files live in `raw-data/<table>.csv` (the first delivery), `raw-data/<table>_YYYYMMDD.csv` (daily deliveries) and `raw-data/<table>/*.csv` (later deliveries).
+- Files live in `raw-data/<table>.csv` (the first delivery), `raw-data/<table>_*.csv` (daily deliveries) and `raw-data/<table>/*.csv` (later deliveries).
 - Put each day's file in the table's folder, for example `raw-data/sales_transactions/2026-11-19.csv`.
   Files in a folder are read in name order, so a date name keeps them in order.
 - Every file read is registered in `dataset.source_file` with its SHA-256. A registered file is skipped on later runs.

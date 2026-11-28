@@ -267,6 +267,73 @@ Tell Claude the result. Claude can then test the gateway directly without printi
   Checked 2026-11-18: Laya `/health` 200 on 127.0.0.1:8765; gateway `/webhook/astra-laya` is published
   (403 without the token). The full answer check with the token (step 6) was skipped by the user's decision.
 
+## H11 — Move the database to the new Supabase project (doc 38) — ~20 min
+
+Requested 2026-11-28. The old project is left untouched.
+
+**Steps 1–8 done 2026-11-28.** Then run the REINDEX list in doc 38 ("Size on the free plan") in the new project's SQL editor to get under 500 MB.
+
+1. New project (dashboard) → **Project Settings → Database**: note or reset the database password.
+2. New project → **Connect → Session pooler**: copy the host (`aws-0-...` or `aws-1-...pooler.supabase.com`).
+3. Add to `.env` (keep the current `DATABASE_*` keys pointing at the OLD project for now):
+   ```
+   TARGET_SUPABASE_PROJECT_REF=...   # 20-char ref of the new project
+   TARGET_DATABASE_HOST=...          # pooler host from step 2
+   TARGET_DATABASE_PORT=5432
+   TARGET_DB_PASSWORD=...            # from step 1
+   ```
+4. Stop the scheduled ETL and background services so nothing writes during the copy:
+   `.stra background stop`, and skip the daily run (`.stra schedule -Unregister`, re-register in step 8).
+5. Run in order, each must end with exit 0:
+   ```
+   .stra migrate-db check
+   .stra migrate-db schema
+   .stra migrate-db roles
+   .stra migrate-db data
+   .stra migrate-db verify
+   ```
+6. Switch `.env` to the new project: `SUPABASE_PROJECT_REF` = new ref, `DATABASE_HOST` = new pooler host.
+   Then delete the four `TARGET_*` lines. Run `.stra check-db` (both roles OK) and `.stra n8n check-live`.
+7. n8n (http://astra.localhost:5698): edit the Postgres credential of `astra_reporting`: new host and
+   user `astra_reporting.<new ref>`. Looker Studio: edit each data source's connection the same way.
+8. `.stra background start`, `.stra schedule`, then `.stra etl --dry-run`.
+
+## H11 — Move to a new Supabase database (2026-11-28)
+
+**Update 2026-11-28 (later):** plan changed. The user migrated to a new database and updated `.env` and the n8n
+Postgres credential. Claude re-enabled "Astra Daily ETL", re-installed and started the background services and
+checked the new database (STATUS, "Database migration"). Still to do by the user:
+1. Looker Studio: in each Astra data source, change host and user to the new database (password too), then
+   reconnect. Check scorecard S1 shows Rp 54,299,230,750,151 for 2025.
+2. Delete the old project "AI Data Analyst Astra" in the Supabase dashboard only after step 1 works.
+
+The original removal plan below is kept for the record.
+
+### Original plan: remove the Supabase project "AI Data Analyst Astra" — ~10 min
+
+User decision 2026-11-28: delete the Astra Supabase project. **Permanent**: the `dataset` schema, loaded rows,
+quarantine, roles and backups cannot be restored. The raw CSVs and `sql/migrations/` stay in the repo, so the
+database can be rebuilt in a new project later. The project "Kata10" is not touched.
+
+Done by Claude 2026-11-28 (reversible):
+- Task Scheduler "Astra Daily ETL" **disabled** (kept, not deleted). Re-enable:
+  `Enable-ScheduledTask -TaskName "Astra Daily ETL"` (PowerShell).
+- Background services stopped (`.\astra background stop`) and the Startup file removed
+  (`.\astra background uninstall`). n8n, the Laya API and the Telegram bridge no longer start at sign-in.
+
+Your steps, in this order:
+1. **n8n (optional, keeps the workflows from failing if n8n is started again):** `.\astra n8n-start`, open
+   http://astra.localhost:5698, Unpublish `ASTRA_TELEGRAM_ASSISTANT` and `ASTRA_LAYA_DECISION_ENGINE`. Then Ctrl+C.
+2. **Looker Studio:** open lookerstudio.google.com → Data sources. Delete the data sources that use the Astra
+   PostgreSQL connection, and the report if you made one. (Or keep them; they only show a connection error.)
+3. **Supabase:** supabase.com/dashboard → select **AI Data Analyst Astra** (not Kata10) → Project Settings →
+   General → **Delete project** → type the project name to confirm.
+4. **`.env`:** the `SUPABASE_*` / database connection values point to a project that no longer exists. Leave them
+   or blank them yourself (Claude does not read or edit `.env`).
+5. Tell Claude "H11 done".
+
+- [ ] H11 done
+
 ## Open data decisions (reply with "accept defaults" or your choice)
 
 | ID | Question | Proposed default |

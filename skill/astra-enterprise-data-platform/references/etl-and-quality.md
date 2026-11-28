@@ -4,7 +4,7 @@
 
 1. **Lock**: session advisory lock, one run at a time.
 2. **Read state**: registered files (name + SHA-256), open quarantine rows, loaded primary keys.
-3. **Read new files only**: `raw-data/<table>.csv`, then `raw-data/<table>_YYYYMMDD.csv`, then `raw-data/<table>/*.csv`, by name. Other names are ignored.
+3. **Read new files only**: `raw-data/<table>.csv`, then `raw-data/<table>_*.csv`, then `raw-data/<table>/*.csv`, by name. Other names are ignored.
    A registered file whose checksum changed stops the run. Same content under a new name is skipped.
 4. **Clean** each column with its cleaner; **validate** row rules; resolve **foreign keys** (parents first,
    self-references cascade); detect **duplicates** against the file and the database.

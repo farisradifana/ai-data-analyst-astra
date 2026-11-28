@@ -7,6 +7,8 @@ Built from `git log` (date, short hash, subject). Newest first. Dates are commit
 
 ## 2026-11-28
 
+- `.stra migrate-db check|schema|roles|data|verify` moves schema `dataset` to a new Supabase project: migrations in order, role passwords as SCRAM verifiers, one-transaction `COPY` of every table, per-table count + hash check; old project read-only (doc 38). Run the same day: 1,330,940 rows to the new project, 18/18 tables identical
+- ETL reads any `raw-data/<table>_<suffix>.csv` (was 8-digit date only, so the monthly `<table>_202611.csv` files were skipped and the scheduled run reported no new files) (doc 04)
 - 23 procurement rows with an empty `supplier_id` in `raw-data/procurement.csv` now point to an imputed supplier: the most-used PT supplier of the same product (tie: lowest `supplier_id`; 21 of 23 are ties). Owner request; estimate, not source data. Migration `20261128090000_procurement_impute_missing_supplier.sql` lists the 23 pairs (applied 2026-11-28 via the Supabase connector)
 
 ## 2026-11-27
@@ -16,6 +18,11 @@ Built from `git log` (date, short hash, subject). Newest first. Dates are commit
 ## 2026-11-21
 
 - ETL reads daily files directly in `raw-data/` named `<table>_YYYYMMDD.csv` (no sub-folder needed); replaces the 2026-11-18 decision (doc 04)
+
+## 2026-11-28
+
+- New Supabase database (H11): daily ETL task re-enabled, background services back at sign-in, live checks against the new database
+- Supabase project removal started (H11): daily ETL task disabled, background services stopped and removed from sign-in
 
 ## 2026-11-18
 

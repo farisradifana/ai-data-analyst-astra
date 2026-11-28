@@ -40,6 +40,7 @@ if /i "%CMD%"=="n8n-start" goto n8nstart
 if /i "%CMD%"=="daily" goto daily
 if /i "%CMD%"=="schedule" goto schedule
 if /i "%CMD%"=="check-db" goto checkdb
+if /i "%CMD%"=="migrate-db" goto migratedb
 if /i "%CMD%"=="test" goto test
 if /i "%CMD%"=="laya-test" goto layatest
 if /i "%CMD%"=="laya-api" goto layaapi
@@ -55,6 +56,7 @@ echo   n8n-start                         start n8n at http://astra.localhost:569
 echo   daily [-DryRun] [-NoNotify]       the scheduled daily job (time limit + log in logs\etl)
 echo   schedule [-Show ^| -Unregister ^| -At HH:MM]   Task Scheduler entry "Astra Daily ETL"
 echo   check-db                          test the database connection
+echo   migrate-db check ^| schema ^| roles ^| data ^| verify   move schema dataset to a new Supabase project (doc 38)
 echo   test                              unit tests
 echo   laya-test                         real Laya model tests, offline
 echo   laya-api                          start the local Laya API
@@ -103,6 +105,10 @@ exit /b %ERRORLEVEL%
 
 :schedule
 %PS% "%ROOT%scripts\register_daily_task.ps1"%REST%
+exit /b %ERRORLEVEL%
+
+:migratedb
+python -m astra_etl.supabase_migrate%REST%
 exit /b %ERRORLEVEL%
 
 :checkdb

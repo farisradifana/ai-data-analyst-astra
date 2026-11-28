@@ -60,13 +60,14 @@ Only one column is renamed on load: `products.active_flag` becomes `is_active`.
 As implemented in `discover()` in `src/astra_etl/transform.py`, for each table the ETL reads, in this order:
 
 1. `raw-data/<table>.csv` (the first delivery).
-2. `raw-data/<table>_YYYYMMDD.csv`, directly in `raw-data/`, in file name order (daily deliveries).
+2. `raw-data/<table>_<anything>.csv`, directly in `raw-data/`, in file name order (later deliveries).
 3. `raw-data/<table>/*.csv`, in file name order (optional sub-folder for later deliveries).
 
-Example: `raw-data/sales_transactions_20261119.csv`. No other name pattern is matched
-(e.g. `sales_transactions_backup.csv` is not read).
-Decision 2026-11-21 (replaces the 2026-11-18 decision): daily files stay in `raw-data/` as `<table>_YYYYMMDD.csv`
-and are read there; no sub-folder is needed. Each file is still read once (registered by name and checksum).
+Examples: `raw-data/sales_transactions_20261119.csv` (daily), `raw-data/sales_transactions_202611.csv` (monthly).
+Any suffix after `<table>_` is accepted; a file belongs to the table with the longest matching name.
+Decision 2026-11-21, widened 2026-11-28 (the 8-digit-date rule skipped the `_202611` files): new files stay in
+`raw-data/` and are read there; no sub-folder is needed. Each file is still read once (registered by name and
+checksum); a file with the same content as one already loaded is skipped.
 
 Details of a run and of the quarantine lifecycle: [doc 31](31-etl-and-quarantine.md).
 
