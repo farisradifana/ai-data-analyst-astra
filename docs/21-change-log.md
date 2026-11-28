@@ -1,8 +1,30 @@
 # 21 — Change log
 
-Last checked: 2026-11-28
+Last checked: 2026-11-29
 
 Built from `git log` (date, short hash, subject). Newest first. Dates are commit dates.
+
+## 2026-11-29
+
+- November 2026 loads to be removed (user decision): runs of 2026-11-22 (30 daily `_20261119/20/21` files) and
+  2026-11-28 (10 `_202611` files) loaded about 75 times the normal volume (363,704 November sales vs about
+  4,700 a month). Migration `20261129090000_remove_november_bulk_loads.sql` deletes their rows, quarantine and
+  archive rows and file registration; it keeps the 3 new products and 177 older base-file rows that graduated with
+  them. The `_202611` files moved to `raw-data/_hold_2026-11/`. The user runs the migration in the SQL editor (H12):
+  the ETL role has no DELETE
+- Applied by the user in the SQL editor (H12 done); checked: 0 November sales, 0 November files registered,
+  5,737 open quarantine rows, no sales without a product
+- Delivered files come from a different generator (about 95× the daily volume, prices about 6% of `list_price`,
+  4 of 6 branches, only the first 2,000 customers, other category mix, `8:00 AM` times, other ID scheme)
+- Owner decision (later the same day): rebuild November so it matches the other data.
+  `scripts/repair_month.py --month 2026-11` (seed 20261129) writes `raw-data/<table>_202611.csv` for the
+  6 transaction tables: for each 1–27 Nov day, the row count of a random day of the previous 12 months, each row
+  a random base row of those 12 months moved to that day (same date format; procurement
+  `expected_delivery_date` moved by the same days), new ids after the base maximum (e.g. `SAL00220001`).
+  Result: 4,212 sales, 339 service orders, 536 procurement, 681 inventory, 1,490 attendance, 465 expenses;
+  volume, prices and category mix within a few % of the base. These are resampled synthetic rows, not delivered
+  data. The 4 master files are not used (they only re-send existing ids with other values). The delivered files
+  are kept unchanged in `raw-data/_original_2026-11/` (not read by the ETL)
 
 
 ## 2026-11-28

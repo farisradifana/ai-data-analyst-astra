@@ -6,6 +6,14 @@ Astra International internal systems, data, or processes.
 Legend: DONE = verified in this session · PARTIAL = some sub-tasks done · TODO = not started ·
 BLOCKED = waits on a human step (see [HUMAN-STEPS.md](HUMAN-STEPS.md)).
 
+## November 2026 loads (2026-11-29) — DONE (rebuilt files load on the next run)
+
+Two runs (2026-11-22, 2026-11-28) loaded inflated November files (363,704 sales vs about 4,700 a month).
+The user ran `20261129090000_remove_november_bulk_loads.sql` (H12); checked: 0 November sales left.
+`scripts/repair_month.py` rebuilt the 6 November transaction files from the base data (details in
+docs/21-change-log.md). `.\astra etl --dry-run` 2026-11-29: 6 new files, 7,615 rows to load. They load on the
+next ETL run. Delivered originals: `raw-data/_original_2026-11/`.
+
 ## Database migration (2026-11-28)
 
 The user migrated the platform to a new Supabase database, updated `.env` and the n8n Postgres credential

@@ -334,6 +334,34 @@ Your steps, in this order:
 
 - [ ] H11 done
 
+## H12 — Remove the inflated November 2026 loads (2026-11-29) — ~5 min
+
+User decision 2026-11-29: remove both November loads (the 19–21 Nov daily files, run 2026-11-22, and the
+`<table>_202611.csv` files, run 2026-11-28). They carry about 75 times the normal volume.
+The ETL role `astra_analyst` cannot delete rows (insert-only by design), and the Supabase connector does not see
+the Astra project, so the delete is yours to run.
+
+Done by Claude 2026-11-29:
+- The 10 delivered `<table>_202611.csv` files are kept in `raw-data\_original_2026-11\` (the ETL does not read that folder);
+  rebuilt November files are in `raw-data\` (change log 2026-11-29).
+  The 30 daily `_20261119/20/21` files were already gone from `raw-data\`.
+- Migration written and its selection checked read-only:
+  `sql/migrations/20261129090000_remove_november_bulk_loads.sql`.
+
+Your steps:
+1. supabase.com/dashboard → the Astra project (not Kata10) → **SQL Editor** → New query.
+2. Paste the whole file `sql/migrations/20261129090000_remove_november_bulk_loads.sql` → **Run**.
+   It runs in one transaction and stops with an error (nothing changed) if a check fails.
+   Expected deletes: sales_transactions 363,704 · inventory 160,074 · attendance 77,230 · procurement 66,643 ·
+   expenses 53,947 · service_orders 39,962 · quarantine_record 113,055 · quarantine_archive 476 · source_file 40.
+   Kept: the 3 products from `products_202611.csv` and 177 older base-file rows that graduated with them.
+3. **Permanent:** the deleted rows cannot be restored from the database. The source files stay in
+   `raw-data\_hold_2026-11\`.
+4. Tell Claude "H12 done". Claude then checks the counts and that November has no sales left (the base data
+   ends 31 Oct 2026; November stays empty until corrected files arrive).
+
+- [x] H12 done (2026-11-29; counts checked by Claude)
+
 ## Open data decisions (reply with "accept defaults" or your choice)
 
 | ID | Question | Proposed default |

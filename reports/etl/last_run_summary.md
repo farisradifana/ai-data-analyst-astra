@@ -1,33 +1,30 @@
-# ETL run summary (dry-run)
+# ETL run summary (load)
 
-Generated: 2026-11-27T17:41:27+00:00  
-Run id: n/a (dry run)
+Generated: 2026-11-28T18:01:58+00:00  
+Run id: 81beb88d-1902-498b-a27b-9451b015cdb3
 
 New files are read once. Quarantine rows are rechecked on every run.
 
 | Table | New files | Read | Loaded | Quarantined | Duplicate | Rechecked | Graduated | In quarantine after |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| customers | 0 | 0 | 0 | 0 | 0 | 6,000 | 0 | 6,000 |
-| employees | 0 | 0 | 0 | 0 | 0 | 1,500 | 0 | 1,500 |
-| suppliers | 0 | 0 | 0 | 0 | 0 | 900 | 0 | 900 |
-| products | 0 | 0 | 0 | 0 | 0 | 3,069 | 0 | 3,069 |
-| sales_transactions | 0 | 0 | 0 | 0 | 0 | 4,867 | 0 | 4,867 |
-| service_orders | 0 | 0 | 0 | 0 | 0 | 477 | 0 | 477 |
-| procurement | 0 | 0 | 0 | 0 | 0 | 776 | 0 | 776 |
-| inventory | 0 | 0 | 0 | 0 | 0 | 952 | 0 | 952 |
-| expenses | 0 | 0 | 0 | 0 | 0 | 165 | 0 | 165 |
-| attendance | 0 | 0 | 0 | 0 | 0 | 195 | 0 | 195 |
-| **TOTAL** | | **0** | **0** | **0** | **0** | **18,901** | **0** | **18,901** |
+| customers | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| employees | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| suppliers | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| products | 0 | 0 | 0 | 0 | 0 | 69 | 0 | 69 |
+| sales_transactions | 1 | 4,212 | 4,144 | 68 | 0 | 3,876 | 0 | 3,944 |
+| service_orders | 1 | 339 | 334 | 5 | 0 | 375 | 0 | 380 |
+| procurement | 1 | 536 | 526 | 10 | 0 | 578 | 0 | 588 |
+| inventory | 1 | 681 | 666 | 15 | 0 | 569 | 0 | 584 |
+| expenses | 1 | 465 | 462 | 3 | 0 | 120 | 0 | 123 |
+| attendance | 1 | 1,490 | 1,483 | 7 | 0 | 150 | 0 | 157 |
+| **TOTAL** | | **7,723** | **7,615** | **108** | **0** | **5,737** | **0** | **5,845** |
 
 Rules of the rows in quarantine after the run:
 
-- customers: DUPLICATE_PRIMARY_KEY 6000
-- employees: DUPLICATE_PRIMARY_KEY 1500
-- suppliers: DUPLICATE_PRIMARY_KEY 900
-- products: CATEGORY_VALUE_INVALID 3000, NEGATIVE_AMOUNT 32, REQUIRED_FIELD_MISSING 37
-- sales_transactions: NUMERIC_VALUE_INVALID 348, ORPHAN_KEY_NOT_IN_SOURCE 917, ORPHAN_PARENT_QUARANTINED 3589, REQUIRED_FIELD_MISSING 13
-- service_orders: ORPHAN_KEY_NOT_IN_SOURCE 168, ORPHAN_PARENT_QUARANTINED 309
-- procurement: ORPHAN_KEY_NOT_IN_SOURCE 245, ORPHAN_PARENT_QUARANTINED 531
-- inventory: NUMERIC_VALUE_INVALID 81, ORPHAN_PARENT_QUARANTINED 762, REQUIRED_FIELD_MISSING 109
-- expenses: NEGATIVE_AMOUNT 47, REQUIRED_FIELD_MISSING 118
-- attendance: ORPHAN_KEY_NOT_IN_SOURCE 118, REQUIRED_FIELD_MISSING 77
+- products: NEGATIVE_AMOUNT 32, REQUIRED_FIELD_MISSING 37
+- sales_transactions: NUMERIC_VALUE_INVALID 304, ORPHAN_KEY_NOT_IN_SOURCE 765, ORPHAN_PARENT_QUARANTINED 2875
+- service_orders: ORPHAN_KEY_NOT_IN_SOURCE 139, ORPHAN_PARENT_QUARANTINED 241
+- procurement: ORPHAN_KEY_NOT_IN_SOURCE 194, ORPHAN_PARENT_QUARANTINED 394
+- inventory: NUMERIC_VALUE_INVALID 38, ORPHAN_PARENT_QUARANTINED 483, REQUIRED_FIELD_MISSING 63
+- expenses: NEGATIVE_AMOUNT 49, REQUIRED_FIELD_MISSING 74
+- attendance: ORPHAN_KEY_NOT_IN_SOURCE 77, REQUIRED_FIELD_MISSING 80
