@@ -6,6 +6,8 @@
 2. **Read state**: registered files (name + SHA-256), open quarantine rows, loaded primary keys.
 3. **Read new files only**: `raw-data/<table>.csv`, then `raw-data/<table>_*.csv`, then `raw-data/<table>/*.csv`, by name. Other names are ignored.
    A registered file whose checksum changed stops the run. Same content under a new name is skipped.
+   Exception: a changed monthly transaction file `<table>_YYYYMM.csv` replaces that month (rows dated in the
+   month and the file's open quarantine rows are deleted, then the new version loads; one transaction).
 4. **Clean** each column with its cleaner; **validate** row rules; resolve **foreign keys** (parents first,
    self-references cascade); detect **duplicates** against the file and the database.
 5. **Recheck quarantine**: every open row, with its edits, goes through the same pipeline.

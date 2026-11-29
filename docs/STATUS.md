@@ -13,6 +13,8 @@ The user ran `20261129090000_remove_november_bulk_loads.sql` (H12); checked: 0 N
 `scripts/repair_month.py` rebuilt the 6 November transaction files from the base data (details in
 docs/21-change-log.md). `.\astra etl --dry-run` 2026-11-29: 6 new files, 7,615 rows to load. They load on the
 next ETL run. Delivered originals: `raw-data/_original_2026-11/`.
+Loaded 2026-11-29 (run 81beb88d, 1–27 Nov). 28 Nov appended to the `_202611` files; monthly files now replace
+their month on change (change log 2026-11-29). H13 done (grants checked 2026-11-29). Scheduled run 2b53928b (08:30) replaced November with the 1–28 Nov files: 4,299 November sales, last date 28 Nov.
 
 ## Database migration (2026-11-28)
 

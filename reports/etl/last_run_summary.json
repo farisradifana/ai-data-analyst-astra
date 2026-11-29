@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-28T18:01:58+00:00",
-  "mode": "load",
-  "run_id": "81beb88d-1902-498b-a27b-9451b015cdb3",
+  "generated_at": "2026-11-29T01:31:11+00:00",
+  "mode": "dry-run",
+  "run_id": null,
   "tables": [
     {
       "table": "customers",
@@ -56,32 +56,28 @@
     },
     {
       "table": "sales_transactions",
-      "new_files": [
-        "sales_transactions_202611.csv"
-      ],
-      "rows_read": 4212,
-      "rows_loaded_new": 4144,
-      "rows_quarantined_new": 68,
+      "new_files": [],
+      "rows_read": 0,
+      "rows_loaded_new": 0,
+      "rows_quarantined_new": 0,
       "rows_duplicate_new": 0,
-      "quarantine_rechecked": 3876,
+      "quarantine_rechecked": 3951,
       "quarantine_graduated": 0,
-      "quarantine_open_after": 3944,
+      "quarantine_open_after": 3951,
       "rules_open_after": {
-        "NUMERIC_VALUE_INVALID": 304,
+        "NUMERIC_VALUE_INVALID": 305,
         "ORPHAN_KEY_NOT_IN_SOURCE": 765,
-        "ORPHAN_PARENT_QUARANTINED": 2875
+        "ORPHAN_PARENT_QUARANTINED": 2881
       }
     },
     {
       "table": "service_orders",
-      "new_files": [
-        "service_orders_202611.csv"
-      ],
-      "rows_read": 339,
-      "rows_loaded_new": 334,
-      "rows_quarantined_new": 5,
+      "new_files": [],
+      "rows_read": 0,
+      "rows_loaded_new": 0,
+      "rows_quarantined_new": 0,
       "rows_duplicate_new": 0,
-      "quarantine_rechecked": 375,
+      "quarantine_rechecked": 380,
       "quarantine_graduated": 0,
       "quarantine_open_after": 380,
       "rules_open_after": {
@@ -91,14 +87,12 @@
     },
     {
       "table": "procurement",
-      "new_files": [
-        "procurement_202611.csv"
-      ],
-      "rows_read": 536,
-      "rows_loaded_new": 526,
-      "rows_quarantined_new": 10,
+      "new_files": [],
+      "rows_read": 0,
+      "rows_loaded_new": 0,
+      "rows_quarantined_new": 0,
       "rows_duplicate_new": 0,
-      "quarantine_rechecked": 578,
+      "quarantine_rechecked": 588,
       "quarantine_graduated": 0,
       "quarantine_open_after": 588,
       "rules_open_after": {
@@ -108,14 +102,12 @@
     },
     {
       "table": "inventory",
-      "new_files": [
-        "inventory_202611.csv"
-      ],
-      "rows_read": 681,
-      "rows_loaded_new": 666,
-      "rows_quarantined_new": 15,
+      "new_files": [],
+      "rows_read": 0,
+      "rows_loaded_new": 0,
+      "rows_quarantined_new": 0,
       "rows_duplicate_new": 0,
-      "quarantine_rechecked": 569,
+      "quarantine_rechecked": 584,
       "quarantine_graduated": 0,
       "quarantine_open_after": 584,
       "rules_open_after": {
@@ -126,14 +118,12 @@
     },
     {
       "table": "expenses",
-      "new_files": [
-        "expenses_202611.csv"
-      ],
-      "rows_read": 465,
-      "rows_loaded_new": 462,
-      "rows_quarantined_new": 3,
+      "new_files": [],
+      "rows_read": 0,
+      "rows_loaded_new": 0,
+      "rows_quarantined_new": 0,
       "rows_duplicate_new": 0,
-      "quarantine_rechecked": 120,
+      "quarantine_rechecked": 123,
       "quarantine_graduated": 0,
       "quarantine_open_after": 123,
       "rules_open_after": {
@@ -143,14 +133,12 @@
     },
     {
       "table": "attendance",
-      "new_files": [
-        "attendance_202611.csv"
-      ],
-      "rows_read": 1490,
-      "rows_loaded_new": 1483,
-      "rows_quarantined_new": 7,
+      "new_files": [],
+      "rows_read": 0,
+      "rows_loaded_new": 0,
+      "rows_quarantined_new": 0,
       "rows_duplicate_new": 0,
-      "quarantine_rechecked": 150,
+      "quarantine_rechecked": 157,
       "quarantine_graduated": 0,
       "quarantine_open_after": 157,
       "rules_open_after": {
@@ -160,12 +148,12 @@
     }
   ],
   "totals": {
-    "rows_read": 7723,
-    "rows_loaded_new": 7615,
-    "rows_quarantined_new": 108,
+    "rows_read": 0,
+    "rows_loaded_new": 0,
+    "rows_quarantined_new": 0,
     "rows_duplicate_new": 0,
-    "quarantine_rechecked": 5737,
+    "quarantine_rechecked": 5852,
     "quarantine_graduated": 0,
-    "quarantine_open_after": 5845
+    "quarantine_open_after": 5852
   }
 }

@@ -72,7 +72,8 @@ These are covered in [doc 31](31-etl-and-quarantine.md). The most common ones:
 | Symptom | Fix |
 |---|---|
 | "another ETL run is in progress" | Wait for the other run. The lock is released when its connection closes |
-| "`<file>` changed after it was loaded" | Restore the original file. Send new data as a new file in `raw-data\<table>\` |
+| "`<file>` changed after it was loaded" | Restore the original file. Send new data as a new file `raw-data\<table>_<suffix>.csv`. Only a monthly transaction file `<table>_YYYYMM.csv` may change (it replaces its month) |
+| "permission denied for table <transaction table>" or "for table source_file" on a monthly replacement | Run migration `20261129120000_monthly_file_replace_grants.sql` (HUMAN-STEPS H13) |
 | A new file is skipped with "same content as a file already loaded" | Expected. A file with the same content is never loaded twice |
 | A row stays in quarantine after a fix | Run `.\astra fix show <table> <key>`. The failing column is marked `<- fix`. The rule can change after a fix |
 | Rows wait on a parent (`ORPHAN_PARENT_QUARANTINED`) | Fix the parent named in `depends_on`. The children graduate in the same run |

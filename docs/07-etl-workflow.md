@@ -50,6 +50,7 @@ flowchart TD
 5. **Find new files** (`load.new_files`, `transform.discover`). For each table the run looks at `raw-data/<table>.csv`, then `raw-data/<table>_*.csv`, then `raw-data/<table>/*.csv`, each in name order.
    - A file already registered with the same SHA-256 is skipped.
    - A registered file name with a different SHA-256 stops the run with an error. Ingested files are never re-read.
+   - Exception: a monthly file `raw-data/<table>_YYYYMM.csv` of a transaction table (sales_transactions, service_orders, procurement, inventory, expenses, attendance) may change. The run then deletes that table's rows dated in that month and the file's open quarantine rows, loads the new version and updates its checksum, in one transaction (decision 2026-11-29).
    - A new name whose content equals a registered file of the same table is skipped with a log line.
    - Files are read as UTF-8 (BOM allowed). The header is line 1, so the first data row is line 2.
    - A file that lacks a source column stops the run.

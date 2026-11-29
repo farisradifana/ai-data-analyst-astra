@@ -172,7 +172,7 @@ Restore assumes a new or empty Supabase project, or one where schema `dataset` w
 Yes for files, with limits.
 
 - Each file is registered in `dataset.source_file` with its SHA-256. A registered file is skipped on later runs, so running the ETL twice on the same files loads nothing twice.
-- A registered file that changed stops the run with an error. Never edit a loaded file.
+- A registered file that changed stops the run with an error. Never edit a loaded file, except a monthly `raw-data\<table>_YYYYMM.csv` of a transaction table: it replaces its month on the next run (doc 04).
 - A strict key rule stops a loaded row from being overwritten.
 - On an empty database nothing is registered, so every file loads again from scratch.
 

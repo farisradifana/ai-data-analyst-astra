@@ -32,6 +32,7 @@ It writes a counts-only summary to `reports/etl/last_run_summary.{json,md}`, whi
   Files in a folder are read in name order, so a date name keeps them in order.
 - Every file read is registered in `dataset.source_file` with its SHA-256. A registered file is skipped on later runs.
 - If a registered file changes, the run stops with an error. Never edit a file that was loaded.
+- Exception: a monthly file `raw-data/<table>_YYYYMM.csv` of a transaction table (sales_transactions, service_orders, procurement, inventory, expenses, attendance) may change. The run then deletes that table's rows dated in that month and the file's open quarantine rows, loads the new version and updates its checksum, in one transaction (decision 2026-11-29).
   Restore it, and send new or corrected data as a new file.
 - A new file with the same content as a loaded file is skipped.
 

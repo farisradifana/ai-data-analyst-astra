@@ -362,6 +362,24 @@ Your steps:
 
 - [x] H12 done (2026-11-29; counts checked by Claude)
 
+## H13 — Allow monthly files to replace their month (2026-11-29) — ~3 min
+
+User decision 2026-11-29: a monthly file `raw-data\<table>_YYYYMM.csv` grows during the month (for example
+`*_202611.csv` now holds 1–28 Nov). When it changes, the ETL deletes that table's rows of that month and loads
+the new version (doc 04). The ETL role needs two new rights for that; only you can grant them.
+
+**Before the next ETL run (Task Scheduler, 08:30).** Without this step that run fails with
+`permission denied` and changes nothing (the transaction rolls back; a failure alert goes to Telegram).
+
+1. supabase.com/dashboard → the Astra project (not Kata10) → **SQL Editor** → New query.
+2. Paste the whole file `sql/migrations/20261129120000_monthly_file_replace_grants.sql` → **Run**.
+   It gives `astra_analyst` DELETE on the 6 transaction tables only (sales_transactions, service_orders,
+   procurement, inventory, expenses, attendance) and UPDATE on 4 columns of `dataset.source_file`.
+   Masters, audit tables, the quarantine archive and `astra_reporting` are unchanged.
+3. Tell Claude "H13 done". The next run (scheduled or `.\astra etl`) then replaces November with the 1–28 Nov files.
+
+- [x] H13 done (2026-11-29; checked: DELETE only on the 6 transaction tables, source_file UPDATE only on its 4 columns, 13 policies)
+
 ## Open data decisions (reply with "accept defaults" or your choice)
 
 | ID | Question | Proposed default |

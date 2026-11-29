@@ -6,7 +6,8 @@ r"""ETL entry point. From the project folder, in PowerShell or cmd:
 
 Each run:
   1. reads only source files not loaded before: raw-data/<table>.csv, raw-data/<table>_*.csv
-     (e.g. raw-data/sales_transactions_20261119.csv) and raw-data/<table>/*.csv;
+     (e.g. raw-data/sales_transactions_20261119.csv) and raw-data/<table>/*.csv; a monthly file
+     raw-data/<table>_YYYYMM.csv of a transaction table that changed replaces that month (load.py);
   2. rechecks every row in quarantine (with the edits made by .\astra fix set);
   3. loads what passes, removes graduated rows from quarantine (archived), quarantines the rest.
 --dry-run reads the database but writes nothing. --offline (dry runs only) skips the database and
@@ -88,6 +89,7 @@ def _run(args, t0: float, stage: _Stage):
     raw_dir = ROOT / "raw-data"
     stage.name = "connect"
     conn = None if args.offline else connect("analyst")
+    replacements = []
     try:
         if conn is None:
             stage.name = "read files"
@@ -95,13 +97,17 @@ def _run(args, t0: float, stage: _Stage):
             stage.name = "validate"
             results = transform(files)
         else:
-            from .load import existing_rows, lock, new_files, read_state
+            from .load import changed_monthly, existing_rows, lock, new_files, prepare_replacements, read_state
 
             if not args.dry_run:
                 stage.name = "lock"
                 lock(conn)
             stage.name = "read state"
             registered, open_records, db_keys = read_state(conn)
+            replacements = changed_monthly(raw_dir, registered)
+            prepare_replacements(conn, replacements, registered, open_records, db_keys)
+            for r in replacements:
+                print(f"  {r.file_name} changed: its {r.first:%Y-%m} rows are replaced by the new version")
             stage.name = "read files"
             files = new_files(raw_dir, registered)
             stage.name = "validate"
@@ -115,7 +121,7 @@ def _run(args, t0: float, stage: _Stage):
             from .load import load
 
             stage.name = "load"
-            run_id = str(load(conn, results, args.trigger, _git_version()))
+            run_id = str(load(conn, results, args.trigger, _git_version(), replacements=replacements))
     finally:
         if conn is not None:
             conn.close()  # also releases the advisory lock

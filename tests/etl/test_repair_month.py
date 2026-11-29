@@ -46,3 +46,23 @@ def test_rebuild_moves_rows_into_the_month(monkeypatch):
     assert [r["po_id"] for r in out] == [f"PO{i:07d}" for i in range(5001, 5007)]
     again = rm.rebuild("t", base, ["po_id", "po_date", "expected_delivery_date", "x"], days, random.Random(1))
     assert out == again                                          # deterministic for a seed
+
+
+def test_append_day_adds_one_day_once(tmp_path, monkeypatch):
+    import csv as _csv
+    monkeypatch.setattr(rm, "TABLES", {"procurement": ("po_date", ("expected_delivery_date",))})
+    header = ["po_id", "po_date", "expected_delivery_date", "x"]
+    for name, rows in (("procurement.csv", _base()),
+                       ("procurement_202611.csv", [{"po_id": "PO0005001", "po_date": "01/11/2026",
+                                                    "expected_delivery_date": "", "x": "0"}])):
+        with (tmp_path / name).open("w", encoding="utf-8-sig", newline="") as f:
+            w = _csv.DictWriter(f, fieldnames=header, lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+    assert rm.append_day(tmp_path, "202611", (2026, 11), dt.date(2026, 11, 28), 1) == 0
+    _, rows = rm.read(tmp_path / "procurement_202611.csv")
+    assert [r["po_id"] for r in rows] == ["PO0005001", "PO0005002", "PO0005003", "PO0005004"]
+    assert {rm.parse(r["po_date"]) for r in rows[1:]} == {dt.date(2026, 11, 28)}
+    assert rm.append_day(tmp_path, "202611", (2026, 11), dt.date(2026, 11, 28), 1) == 0
+    assert len(rm.read(tmp_path / "procurement_202611.csv")[1]) == 4          # second call adds nothing
+    assert rm.append_day(tmp_path, "202611", (2026, 11), dt.date(2026, 12, 1), 1) == 2

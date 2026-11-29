@@ -6,6 +6,17 @@ Built from `git log` (date, short hash, subject). Newest first. Dates are commit
 
 ## 2026-11-29
 
+- Monthly files replace their month (owner decision): a changed `raw-data/<table>_YYYYMM.csv` of a transaction
+  table no longer stops the run. In the run's one transaction the ETL deletes that table's rows dated in that
+  month and the file's open quarantine rows, loads the new version and updates the file's checksum; the run's
+  `notes` record what was replaced. Works for any month and year (`_202612`, `_202701`, ...). Other changed files
+  still stop the run. Needs migration `20261129120000_monthly_file_replace_grants.sql` (H13: DELETE on the 6
+  transaction tables, UPDATE on `source_file` for `astra_analyst`) (docs 04, 07, 31)
+- `scripts/repair_month.py --append-day 2026-11-28` added 28 Nov to the 6 `_202611` files (162 sales, 15 service
+  orders, 16 procurement, 23 inventory, 73 attendance, 19 expenses; resampled like 1–27 Nov). Dry run: November
+  is replaced, 4,299 sales load
+- H13 applied by the user (grants checked). Scheduled run `2b53928b` (08:30) replaced the 6 `_202611` files'
+  months: 4,299 November sales, last date 28 Nov
 - November 2026 loads to be removed (user decision): runs of 2026-11-22 (30 daily `_20261119/20/21` files) and
   2026-11-28 (10 `_202611` files) loaded about 75 times the normal volume (363,704 November sales vs about
   4,700 a month). Migration `20261129090000_remove_november_bulk_loads.sql` deletes their rows, quarantine and

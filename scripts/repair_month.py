@@ -18,6 +18,11 @@ Deterministic: the same --seed and inputs give the same files. Read-only on the 
 
   python scripts\repair_month.py --month 2026-11 [--seed 20261129] [--raw-dir raw-data]
       [--originals raw-data\_original_2026-11] [--force]
+  python scripts\repair_month.py --month 2026-11 --append-day 2026-11-28
+      adds the rows of one more day to the rebuilt files already in --raw-dir (ids continue after them;
+      the random stream is seeded with --seed and the day, so a rerun gives the same rows). A file that was
+      already loaded must then be unregistered in dataset.source_file before the ETL reads it again; rows
+      already loaded or in quarantine come back as EXACT_DUPLICATE_ROW and are not loaded twice.
 """
 from __future__ import annotations
 
@@ -86,7 +91,7 @@ def read(path: pathlib.Path) -> tuple[list[str], list[dict]]:
 
 
 def rebuild(table: str, base_rows: list[dict], header: list[str], days: list[dt.date],
-            rng: random.Random) -> list[dict]:
+            rng: random.Random, taken: list[str] = ()) -> list[dict]:
     date_col, moved = TABLES[table]
     first = min(days).replace(day=1)
     window_start = first.replace(year=first.year - 1)
@@ -106,9 +111,32 @@ def rebuild(table: str, base_rows: list[dict], header: list[str], days: list[dt.
                     row[col] = render(other + (day - src_day), src[col])
             out.append(row)
     pk = header[0]
-    for row, key in zip(out, next_ids([r[pk] for r in base_rows], len(out))):
+    for row, key in zip(out, next_ids([r[pk] for r in base_rows] + list(taken), len(out))):
         row[pk] = key
     return out
+
+
+def append_day(raw: pathlib.Path, tag: str, month: tuple[int, int], day: dt.date, seed: int) -> int:
+    if (day.year, day.month) != month:
+        print(f"--append-day {day} is not in month {tag}", file=sys.stderr)
+        return 2
+    for table, (date_col, _) in TABLES.items():
+        dst = raw / f"{table}_{tag}.csv"
+        if not dst.is_file():
+            print(f"{table:20} {dst} missing; run the rebuild first", file=sys.stderr)
+            return 1
+        header, rows = read(dst)
+        if any(parse(r[date_col]) == day for r in rows):
+            print(f"{table:20} {dst.name} already has {day}; nothing added")
+            continue
+        _, base_rows = read(raw / f"{table}.csv")
+        rng = random.Random(f"{seed}:{table}:{day.isoformat()}")
+        new = rebuild(table, base_rows, header, [day], rng, taken=[r[header[0]] for r in rows])
+        with dst.open("a", encoding="utf-8", newline="") as f:
+            csv.DictWriter(f, fieldnames=header, lineterminator="\n").writerows(new)
+        print(f"{table:20} +{len(new):>4} rows for {day} -> {len(rows) + len(new)} rows "
+              f"({new[0][header[0]]}..{new[-1][header[0]]})")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -118,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--raw-dir", default=str(ROOT / "raw-data"))
     ap.add_argument("--originals", help=r"folder with the delivered files (default raw-data\_original_YYYY-MM)")
     ap.add_argument("--force", action="store_true", help="overwrite rebuilt files already in --raw-dir")
+    ap.add_argument("--append-day", help="YYYY-MM-DD: append this day to the rebuilt files in --raw-dir")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d{4}-\d{2}", a.month):
         ap.error("--month must be YYYY-MM")
@@ -125,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     tag = f"{y:04d}{m:02d}"
     raw = pathlib.Path(a.raw_dir)
     orig = pathlib.Path(a.originals) if a.originals else raw / f"_original_{a.month}"
+    if a.append_day:
+        return append_day(raw, tag, (y, m), dt.date.fromisoformat(a.append_day), a.seed)
     rng = random.Random(a.seed)
     for table, (date_col, _) in TABLES.items():
         src = orig / f"{table}_{tag}.csv"
