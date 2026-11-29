@@ -8,11 +8,16 @@ new_files():    files under raw-data not registered yet. A registered name whose
                 state look as if that month were not loaded yet, and load() first deletes the table's rows
                 dated in that month and the file's open quarantine rows, then loads the new version and
                 updates the file's checksum. All in the run's one transaction.
+                Exception, master files (decision 2026-11-29): a changed file of customers, employees,
+                suppliers or products is read again (changed_masters(); its open quarantine rows are
+                replaced). Master rows are never deleted: a row whose key is loaded and whose values differ
+                is UPDATEd by its key (transform.MASTER_TABLES), new keys are INSERTed.
 load():
 - etl_run row is committed first (status RUNNING) so a crash stays visible.
 - Per table, parents first:
     INSERT the rows that passed (plain INSERT: a key that is already loaded never gets here, it is
-      quarantined as DUPLICATE_PRIMARY_KEY or dropped as EXACT_DUPLICATE_ROW).
+      quarantined as DUPLICATE_PRIMARY_KEY or dropped as EXACT_DUPLICATE_ROW), except master updates,
+      which UPDATE the loaded row by its key.
     Quarantine rows that passed -> copied to quarantine_archive (GRADUATED) and deleted.
     Quarantine rows that became exact duplicates -> archived (DUPLICATE_DROPPED) and deleted.
     Quarantine rows that still fail -> labels refreshed (rule, columns, depends_on, last check).
@@ -34,7 +39,7 @@ from psycopg2.extras import Json, execute_values
 
 from .rules import RULES
 from .spec import SPECS
-from .transform import OpenRecord, SourceFile, TableResult, discover, read_source, sha256_file
+from .transform import MASTER_TABLES, OpenRecord, SourceFile, TableResult, discover, read_source, sha256_file
 
 PAGE = 2000
 LOCK_KEY = 730_420_118  # pg advisory lock: one ETL run at a time
@@ -48,11 +53,13 @@ MONTH_COLUMN = {"sales_transactions": "transaction_date", "service_orders": "ser
 
 @dataclass(frozen=True)
 class Replacement:
-    """A changed monthly file: its table's rows dated first <= date < end are replaced by the new version."""
+    """A changed monthly file: its table's rows dated first <= date < end are replaced by the new version.
+    A changed master file has no period (first = end = None): no row is deleted, the new version updates
+    the rows by key."""
     table: str
     file_name: str
-    first: dt.date
-    end: dt.date
+    first: dt.date | None = None
+    end: dt.date | None = None
 
 
 def monthly_period(table: str, file_name: str) -> tuple[dt.date, dt.date] | None:
@@ -76,6 +83,14 @@ def changed_monthly(raw_dir: pathlib.Path, registered: dict) -> list[Replacement
     return out
 
 
+def changed_masters(raw_dir: pathlib.Path, registered: dict) -> list[Replacement]:
+    """Registered master files whose content changed: they are read again and update rows by key."""
+    return [Replacement(table, name)
+            for table, found in discover(raw_dir).items() if table in MASTER_TABLES
+            for name, path in found
+            if (table, name) in registered and sha256_file(path) != registered[(table, name)]]
+
+
 def prepare_replacements(conn, replacements: list[Replacement], registered: dict,
                          open_records: dict[str, list[OpenRecord]], db_keys: dict[str, set[str]]) -> None:
     """Change the read state in place as if each month were already removed: the file is new again,
@@ -86,6 +101,8 @@ def prepare_replacements(conn, replacements: list[Replacement], registered: dict
         for r in replacements:
             registered.pop((r.table, r.file_name))
             open_records[r.table] = [o for o in open_records.get(r.table, []) if o.source_file != r.file_name]
+            if r.first is None:
+                continue  # master file: keys stay loaded, so changed rows become updates
             pk = next(s.pk for s in SPECS if s.name == r.table)
             col = MONTH_COLUMN[r.table]
             cur.execute(f"SELECT {pk} FROM dataset.{r.table} WHERE {col} >= %s AND {col} < %s", (r.first, r.end))
@@ -138,7 +155,8 @@ def new_files(raw_dir: pathlib.Path, registered: dict, log=print) -> dict[str, l
             if (table, name) in registered:
                 if sha256_file(path) != registered[(table, name)]:
                     raise RuntimeError(f"{name} changed after it was loaded. Ingested files are never re-read "
-                                       f"(only a monthly file raw-data/{table}_YYYYMM.csv may change): restore "
+                                       f"(only a monthly transaction file raw-data/<table>_YYYYMM.csv or a "
+                                       f"master file may change): restore "
                                        f"it, and put new data in a new file raw-data/{table}_<suffix>.csv")
                 continue
             src = read_source(table, name, path)
@@ -153,12 +171,26 @@ def new_files(raw_dir: pathlib.Path, registered: dict, log=print) -> dict[str, l
 # --- writes ----------------------------------------------------------------------------------
 
 def _insert_rows(cur, res: TableResult, run_id: str) -> None:
-    if not res.rows:
+    rows = [r for r in res.rows if not r.update]
+    if not rows:
         return
     spec = res.spec
     cols = [c.target for c in spec.columns] + ["etl_run_id", "source_row_number"]
-    data = [tuple(r.row[c.target] for c in spec.columns) + (run_id, r.line) for r in res.rows]
+    data = [tuple(r.row[c.target] for c in spec.columns) + (run_id, r.line) for r in rows]
     execute_values(cur, f"INSERT INTO dataset.{spec.name} ({', '.join(cols)}) VALUES %s", data, page_size=PAGE)
+
+
+def _update_rows(cur, res: TableResult, run_id: str) -> None:
+    """Master rows with a loaded key and new values: UPDATE by key (never DELETE, children point at them)."""
+    spec = res.spec
+    cols = [c.target for c in spec.columns if c.target != spec.pk]
+    sets = ", ".join(f"{c} = %s" for c in cols)
+    sql = (f"UPDATE dataset.{spec.name} SET {sets}, etl_run_id = %s, source_row_number = %s, loaded_at = now() "
+           f"WHERE {spec.pk} = %s")
+    for r in res.updated:
+        cur.execute(sql, tuple(r.row[c] for c in cols) + (run_id, r.line, r.row[spec.pk]))
+        if cur.rowcount != 1:
+            raise RuntimeError(f"{spec.name}: a row to update was not found ({r.source_file} line {r.line})")
 
 
 def _leave_quarantine(cur, ids: list[int], resolution: str, run_id: str) -> None:
@@ -214,7 +246,13 @@ def _quarantine(cur, res: TableResult, run_id: str) -> None:
 
 
 def _replace_month(cur, r: Replacement, log) -> str:
-    """Delete what the earlier version of a monthly file stands for. The new version is loaded next."""
+    """Delete what the earlier version of a monthly file stands for. The new version is loaded next.
+    A master file deletes only its open quarantine rows: its rows are updated by key."""
+    if r.first is None:
+        cur.execute("DELETE FROM dataset.quarantine_record WHERE table_name = %s AND source_file = %s",
+                    (r.table, r.file_name))
+        log(f"  refresh {r.file_name}: {cur.rowcount} quarantine rows removed, rows update by key")
+        return f"{r.file_name} read again (-{cur.rowcount} quarantine)"
     col = MONTH_COLUMN[r.table]
     cur.execute(f"DELETE FROM dataset.{r.table} WHERE {col} >= %s AND {col} < %s", (r.first, r.end))
     rows = cur.rowcount
@@ -273,11 +311,14 @@ def load(conn, results: dict[str, TableResult], trigger: str, code_version: str 
                 res = results[spec.name]
                 t0 = time.perf_counter()
                 _insert_rows(cur, res, run_id)
+                _update_rows(cur, res, run_id)
+                if res.updated:
+                    notes.append(f"{spec.name}: {len(res.updated)} rows updated by key")
                 _quarantine(cur, res, run_id)
                 _audit(cur, res, run_id, replaced)
                 log(f"  {spec.name:20} files={len(res.files)} loaded={len(res.rows):>7} "
                     f"graduated={len(res.graduated):>5} in_quarantine={len(res.quarantined):>5} "
-                    f"duplicate={len(res.duplicates):>4} {time.perf_counter() - t0:5.1f}s")
+                    f"duplicate={len(res.duplicates):>4} updated={len(res.updated):>4} {time.perf_counter() - t0:5.1f}s")
             cur.execute("UPDATE dataset.etl_run SET status = 'SUCCEEDED', finished_at = now(), notes = %s "
                         "WHERE run_id = %s", ("; ".join(notes)[:2000] or None, run_id))
         if commit:

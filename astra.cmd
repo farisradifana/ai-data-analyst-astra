@@ -6,7 +6,8 @@ rem   .\astra notify check^|preview^|test           Telegram alerts (counts only
 rem   .\astra n8n build^|lint^|check-live           the n8n data assistant workflow (doc 35)
 rem   .\astra telegram-bot check^|run              Telegram bridge to the data assistant (doc 36)
 rem   .\astra n8n-start                             n8n at http://astra.localhost:5698 (Supabase CA trusted)
-rem   .\astra daily [-DryRun] [-NoNotify]           the scheduled daily job (time limit + log)
+rem   .\astra daily [-DryRun] [-NoNotify] [-IfChanged]  the scheduled ETL job (time limit + log)
+rem   .\astra etl-watch check^|save                 raw-data change check for daily -IfChanged
 rem   .\astra schedule [-Show^|-Unregister^|-At HH:MM]  Task Scheduler entry for the daily job
 rem   .\astra check-db                             test the database connection
 rem   .\astra test                                  unit tests (.venv-laya)
@@ -38,6 +39,7 @@ if /i "%CMD%"=="n8n" goto n8n
 if /i "%CMD%"=="telegram-bot" goto tgbot
 if /i "%CMD%"=="n8n-start" goto n8nstart
 if /i "%CMD%"=="daily" goto daily
+if /i "%CMD%"=="etl-watch" goto etlwatch
 if /i "%CMD%"=="schedule" goto schedule
 if /i "%CMD%"=="check-db" goto checkdb
 if /i "%CMD%"=="migrate-db" goto migratedb
@@ -53,8 +55,10 @@ echo   notify check ^| preview ^| test    Telegram alerts (add -h for help)
 echo   n8n build ^| lint ^| check-live   the n8n data assistant workflow (doc 35)
 echo   telegram-bot check ^| run    Telegram bridge to the data assistant (doc 36)
 echo   n8n-start                         start n8n at http://astra.localhost:5698 (Supabase CA trusted)
-echo   daily [-DryRun] [-NoNotify]       the scheduled daily job (time limit + log in logs\etl)
+echo   daily [-DryRun] [-NoNotify] [-IfChanged]   the scheduled ETL job (time limit + log in logs\etl)
+echo   etl-watch check ^| save          raw-data change check used by daily -IfChanged
 echo   schedule [-Show ^| -Unregister ^| -At HH:MM]   Task Scheduler entry "Astra Daily ETL"
+echo   schedule -Watch [-Show ^| -Unregister ^| -Every N]   entry "Astra Raw-Data Watch" (ETL after a file change)
 echo   check-db                          test the database connection
 echo   migrate-db check ^| schema ^| roles ^| data ^| verify   move schema dataset to a new Supabase project (doc 38)
 echo   test                              unit tests
@@ -101,6 +105,10 @@ exit /b %ERRORLEVEL%
 
 :daily
 %PS% "%ROOT%scripts\daily_etl.ps1"%REST%
+exit /b %ERRORLEVEL%
+
+:etlwatch
+python -m astra_etl.watch%REST%
 exit /b %ERRORLEVEL%
 
 :schedule

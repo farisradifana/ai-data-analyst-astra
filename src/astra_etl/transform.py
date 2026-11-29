@@ -10,6 +10,9 @@ Per candidate:
   d. key already taken by an earlier passing candidate        -> DUPLICATE_PRIMARY_KEY
   e. key already loaded in the database: same clean values    -> EXACT_DUPLICATE_ROW
                                          different values     -> DUPLICATE_PRIMARY_KEY (strict)
+     Exception, master tables (MASTER_TABLES, decision 2026-11-29): a row of a source file with a loaded
+     key and different values is an update (Loaded.update): load.py UPDATEs that row by its key.
+     Rows already in quarantine keep the strict rule.
   f. foreign keys: parent loaded (database or this run)       -> ok
                    parent in quarantine                       -> ORPHAN_PARENT_QUARANTINED
                    parent nowhere                             -> ORPHAN_KEY_NOT_IN_SOURCE
@@ -33,6 +36,8 @@ from .rules import COLUMN_RULE, RULES
 from .spec import SPEC_BY_NAME, SPECS, TableSpec
 
 MAX_ISSUE_DETAIL = 500
+# Masters: a file row with a key already loaded and other values updates that row (decision 2026-11-29).
+MASTER_TABLES = frozenset({"customers", "employees", "suppliers", "products"})
 MAX_DEPENDS_ON = 100
 
 # (table, keys) -> {key: tuple of clean values in spec.columns order} for keys already loaded.
@@ -81,6 +86,7 @@ class Loaded:
     line: int
     row: dict
     quarantine_id: int | None = None      # set when the row graduates from quarantine
+    update: bool = False                  # master row whose key is already loaded: UPDATE, not INSERT
 
 
 @dataclass
@@ -117,6 +123,10 @@ class TableResult:
     def rule_counts(self, new_only: bool = True) -> Counter:
         items = self.quarantined + self.duplicates
         return Counter(q.rule_id for q in items if not new_only or q.quarantine_id is None)
+
+    @property
+    def updated(self) -> list[Loaded]:
+        return [r for r in self.rows if r.update]
 
     def loaded_keys(self) -> set[str]:
         return {r.row[self.spec.pk] for r in self.rows}
@@ -249,6 +259,9 @@ def clean_table(spec: TableSpec, candidates: list[dict], db_keys: set[str],
         key = row[spec.pk]
         if key in db_keys:
             same = loaded.get(key) == tuple(row[c.target] for c in spec.columns)
+            if not same and spec.name in MASTER_TABLES and cand["qid"] is None:
+                kept.append((dict(cand, update=True), row))
+                continue
             rule = "EXACT_DUPLICATE_ROW" if same else "DUPLICATE_PRIMARY_KEY"
             target = res.duplicates if same else res.quarantined
             target.append(_label(cand, rule, [(spec.pk, rule)], f"{spec.name}:{key}"))
@@ -282,7 +295,7 @@ def apply_foreign_keys(spec: TableSpec, res: TableResult, passing: list[tuple[di
         passing = kept
         if not moved or spec.name not in parents:
             break
-    res.rows = [Loaded(c["file"], c["line"], row, c["qid"]) for c, row in passing]
+    res.rows = [Loaded(c["file"], c["line"], row, c["qid"], c.get("update", False)) for c, row in passing]
 
 
 def _file_stats(res: TableResult, files: list[SourceFile]) -> None:

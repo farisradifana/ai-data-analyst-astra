@@ -6,6 +6,16 @@ Built from `git log` (date, short hash, subject). Newest first. Dates are commit
 
 ## 2026-11-29
 
+- Master files (customers, employees, suppliers, products; owner decision): a row of a new or changed file whose key is already loaded with other values updates that row by its key (no `DUPLICATE_PRIMARY_KEY`). New keys are inserted. Master rows are never deleted, because the transaction tables point at them. A changed master file is read again (its open quarantine rows are replaced). Rows already in quarantine keep the strict rule. Needs migration `20261129140000_master_update_grants.sql` (H14) (docs 04, 07, 31)
+- H14 run by the user and checked. `astra_analyst` already had table-level UPDATE on the master tables
+  since `20261117090300_dataset_rls_and_grants.sql`, so the H14 column grants add nothing and the key columns
+  remain updatable for that role (the migration's comment says otherwise; applied migrations are not edited).
+  The ETL never sets a key column
+- Raw-data watch (owner decision): Task Scheduler `Astra Raw-Data Watch` runs `scripts\daily_etl.ps1 -IfChanged`
+  every 10 minutes with no window (`scripts\etl_watch.vbs`). The ETL runs only when a file it reads was added
+  or changed (`.\astra etl-watch check`: name, size, modification time; waits 2 minutes after the last write).
+  The state is saved after each finished run, so a failed run is not repeated every 10 minutes. Registered with
+  `.\astra schedule -Watch -Every 10`; the current files were saved as the starting state (doc 16)
 - Monthly files replace their month (owner decision): a changed `raw-data/<table>_YYYYMM.csv` of a transaction
   table no longer stops the run. In the run's one transaction the ETL deletes that table's rows dated in that
   month and the file's open quarantine rows, loads the new version and updates the file's checksum; the run's

@@ -1,6 +1,6 @@
 # ETL run summary (dry-run)
 
-Generated: 2026-11-29T01:31:11+00:00  
+Generated: 2026-11-29T01:48:59+00:00  
 Run id: n/a (dry run)
 
 New files are read once. Quarantine rows are rechecked on every run.

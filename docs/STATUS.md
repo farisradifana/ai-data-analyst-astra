@@ -15,6 +15,10 @@ docs/21-change-log.md). `.\astra etl --dry-run` 2026-11-29: 6 new files, 7,615 r
 next ETL run. Delivered originals: `raw-data/_original_2026-11/`.
 Loaded 2026-11-29 (run 81beb88d, 1–27 Nov). 28 Nov appended to the `_202611` files; monthly files now replace
 their month on change (change log 2026-11-29). H13 done (grants checked 2026-11-29). Scheduled run 2b53928b (08:30) replaced November with the 1–28 Nov files: 4,299 November sales, last date 28 Nov.
+Raw-data watch (2026-11-29): Task Scheduler `Astra Raw-Data Watch` runs the ETL within about 10 minutes of a
+new or updated file in `raw-data\` (`.\astra daily -IfChanged`; doc 16).
+Master files update rows by key (2026-11-29, doc 31). H14 done (checked 2026-11-29; the
+analyst role already had UPDATE on the master tables).
 
 ## Database migration (2026-11-28)
 

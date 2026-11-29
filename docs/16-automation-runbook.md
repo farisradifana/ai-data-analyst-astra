@@ -7,7 +7,7 @@ Run every command from the project folder, in PowerShell or cmd.
 
 ## Scheduled jobs
 
-There is one scheduled job.
+There are two scheduled jobs: the daily ETL and the raw-data watch (below).
 
 | Item | Value |
 |---|---|
@@ -25,7 +25,36 @@ There is one scheduled job.
 The registration script defaults to 02:00. The registered task uses 08:30 because `.\astra schedule -At 08:30` was run (see [doc 33](33-daily-schedule.md)).
 If you register again without `-At`, the time goes back to 02:00.
 
-Other automatic jobs: none. Nothing else is scheduled. The n8n workflow is imported inactive and the Laya API is started by hand.
+Other automatic jobs: none besides the raw-data watch. The n8n workflow is imported inactive and the Laya API is started by hand.
+
+### Raw-data watch (ETL after a file change)
+
+Owner decision 2026-11-29: the ETL also runs when a file in `raw-data\` is added or updated, not only at 08:30.
+
+| Item | Value |
+|---|---|
+| Task Scheduler name | `Astra Raw-Data Watch` |
+| Interval | Every 10 minutes (`-Every`, 5 to 240), no end date. Registered 2026-11-29 |
+| Account | Same as the daily job (current user, only while signed in) |
+| Action | `wscript.exe scripts\etl_watch.vbs` starts `scripts\daily_etl.ps1 -IfChanged` with no window |
+| Change check | `.\astra etl-watch check`: name, size and modification time of every file the ETL reads (sub-folders such as `raw-data\_original_2026-11\` do not count). Nothing is read from the files, no database call |
+| Waits | A file changed less than 2 minutes ago: the check waits for the next start, so a file still being copied is not loaded |
+| No change | Exits 0 at once. No log, no alert, no `etl_run` row |
+| After a run | The state is saved (`logs\etl\raw_state.json`) after success and after failure (not after a timeout or a dry run). A failed run is not repeated every 10 minutes: the 08:30 run is the retry |
+| Overlap | Skipped while its own run is active (`IgnoreNew`). A run at the same time as the daily job waits on the ETL database lock |
+| Time limit | 30 minutes (job), 45 minutes (Task Scheduler) |
+
+The daily job also saves the state, so the watch does not run again for files the 08:30 run already loaded.
+
+```powershell
+.\astra schedule -Watch -Show
+```
+```powershell
+.\astra schedule -Watch -Every 10
+```
+```powershell
+.\astra schedule -Watch -Unregister
+```
 
 ### Exit codes
 

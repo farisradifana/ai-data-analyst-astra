@@ -53,6 +53,7 @@ Only one column is renamed on load: `products.active_flag` becomes `is_active`.
 - A registered file is never read again.
 - If a registered file has a different checksum, the run stops with an error. Restore the file and send new data as a new file.
 - Exception: a monthly file `raw-data/<table>_YYYYMM.csv` of a transaction table (sales_transactions, service_orders, procurement, inventory, expenses, attendance) may change. The run then deletes that table's rows dated in that month and the file's open quarantine rows, loads the new version and updates its checksum, in one transaction (decision 2026-11-29). The monthly file is the full truth for its month: rows of that month from other files of the same table are replaced too.
+- Master files (customers, employees, suppliers, products; decision 2026-11-29): a row of a new or changed file whose key is already loaded with other values updates that row by its key (no `DUPLICATE_PRIMARY_KEY`). New keys are inserted. Master rows are never deleted, because the transaction tables point at them. A changed master file is read again (its open quarantine rows are replaced). Rows already in quarantine keep the strict rule. Needs migration `20261129140000_master_update_grants.sql` (HUMAN-STEPS H14).
 - A new file with the same content as a loaded file is skipped.
 - After profiling, the raw checksums were verified unchanged (10 of 10), per [STATUS](STATUS.md).
 

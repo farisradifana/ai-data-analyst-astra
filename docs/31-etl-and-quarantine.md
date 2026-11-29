@@ -54,6 +54,7 @@ So `dataset.quarantine_record` holds **only the rows that still need fixing**, o
 **Strict keys:** a new row whose key is already loaded is never written over the loaded row.
 - With the same values it is an `EXACT_DUPLICATE_ROW`, which is dropped.
 - With different values it is quarantined as `DUPLICATE_PRIMARY_KEY` (`depends_on` = `<table>:<key>`).
+- Master files (customers, employees, suppliers, products; decision 2026-11-29): a row of a new or changed file whose key is already loaded with other values updates that row by its key (no `DUPLICATE_PRIMARY_KEY`). New keys are inserted. Master rows are never deleted, because the transaction tables point at them. A changed master file is read again (its open quarantine rows are replaced). Rows already in quarantine keep the strict rule. Needs migration `20261129140000_master_update_grants.sql` (HUMAN-STEPS H14).
 
 Modules in `src/astra_etl/`:
 

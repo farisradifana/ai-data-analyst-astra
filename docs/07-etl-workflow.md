@@ -75,6 +75,7 @@ flowchart TD
 - Re-running without new files and without quarantine edits loads nothing new. The registered files are skipped, and quarantine rows are rechecked and stay as they were.
 - Business tables use a plain `INSERT`. There is no `UPDATE` and no upsert, so a loaded row is never overwritten.
 - A new row whose key is already loaded is either dropped as `EXACT_DUPLICATE_ROW` (same values) or quarantined as `DUPLICATE_PRIMARY_KEY` (different values).
+- Master files (customers, employees, suppliers, products; decision 2026-11-29): a row of a new or changed file whose key is already loaded with other values updates that row by its key (no `DUPLICATE_PRIMARY_KEY`). New keys are inserted. Master rows are never deleted, because the transaction tables point at them. A changed master file is read again (its open quarantine rows are replaced). Rows already in quarantine keep the strict rule. Needs migration `20261129140000_master_update_grants.sql` (HUMAN-STEPS H14).
   Updating a loaded row is Not implemented; [doc 31](31-etl-and-quarantine.md) lists it as a known limit.
 - `astra_analyst` has no `DELETE` on business tables. It can delete only from `quarantine_record`, and every delete goes through the archive.
 - One load at a time, enforced by the advisory lock.

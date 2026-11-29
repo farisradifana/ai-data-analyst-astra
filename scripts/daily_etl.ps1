@@ -10,6 +10,12 @@
     A database transaction that is cut off is rolled back by PostgreSQL, so nothing half-loaded stays.
   - Exits with the ETL's exit code (0 = ok), or 124 on timeout, so Task Scheduler shows the result.
   - The ETL itself sends ETL_SUCCESS / STALE_SOURCE / ETL_FAILED alerts (see docs\32-telegram-alerts.md).
+  - -IfChanged (the "Astra Raw-Data Watch" task, every few minutes): runs the ETL only when a file the ETL
+    reads in raw-data\ was added or changed (name, size, modification time; `astra etl-watch check`) and no
+    file was written in the last 2 minutes. Otherwise it exits 0 at once and writes no log.
+  - After every finished run that is not a dry run (success or failure, not a timeout) the raw-data state is
+    saved (`astra etl-watch save`), so the watch task does not repeat a failed run every few minutes.
+    The daily run is the retry.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\daily_etl.ps1 -DryRun -NoNotify
@@ -20,10 +26,17 @@ param(
     [ValidateRange(0, 3600)][int]$TimeoutSecondsOverride = 0,   # tests only
     [ValidateRange(1, 365)][int]$KeepLogs = 30,
     [switch]$DryRun,
-    [switch]$NoNotify
+    [switch]$NoNotify,
+    [switch]$IfChanged
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+$astra = Join-Path $root 'astra.cmd'
+
+# Raw-data change check: writes the pending state that `etl-watch save` keeps after the run.
+$watchOut = & $astra etl-watch check 2>&1 | ForEach-Object { "$_" }
+$watchCode = $LASTEXITCODE
+if ($IfChanged -and $watchCode -ne 0) { exit 0 }   # no change, still being written, or check error
 $logDir = Join-Path $root 'logs\etl'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -44,6 +57,8 @@ function Write-Log([string]$text) {
 $code = 1
 $proc = $null
 try {
+    $mode = if ($IfChanged) { 'file watch' } else { 'scheduled' }
+    Write-Log "raw-data ($mode): $($watchOut -join ' ')"
     Write-Log "start: astra $($etlArgs -join ' ') (limit ${limit}s)"
     $proc = Start-Process -FilePath (Join-Path $root 'astra.cmd') -ArgumentList $etlArgs -WorkingDirectory $root `
         -NoNewWindow -PassThru -RedirectStandardOutput "$log.out" -RedirectStandardError $errLog
@@ -71,6 +86,9 @@ try {
             Get-Content -Path $f -Encoding UTF8 | ForEach-Object { Write-Log $_ }
             Remove-Item -Path $f -Force -ErrorAction SilentlyContinue
         }
+    }
+    if (-not $DryRun -and $code -ne 124 -and $watchCode -eq 0) {
+        & $astra etl-watch save 2>&1 | ForEach-Object { Write-Log "watch: $_" }
     }
     Write-Log "end: exit code $code"
     Get-ChildItem -Path $logDir -Filter 'etl-*.log' | Sort-Object Name -Descending |

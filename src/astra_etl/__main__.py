@@ -7,7 +7,10 @@ r"""ETL entry point. From the project folder, in PowerShell or cmd:
 Each run:
   1. reads only source files not loaded before: raw-data/<table>.csv, raw-data/<table>_*.csv
      (e.g. raw-data/sales_transactions_20261119.csv) and raw-data/<table>/*.csv; a monthly file
-     raw-data/<table>_YYYYMM.csv of a transaction table that changed replaces that month (load.py);
+     raw-data/<table>_YYYYMM.csv of a transaction table that changed replaces that month, and a
+     changed master file is read again (load.py);
+     a master row (customers, employees, suppliers, products) whose key is loaded and whose values
+     differ updates that row by key;
   2. rechecks every row in quarantine (with the edits made by .\astra fix set);
   3. loads what passes, removes graduated rows from quarantine (archived), quarantines the rest.
 --dry-run reads the database but writes nothing. --offline (dry runs only) skips the database and
@@ -97,17 +100,18 @@ def _run(args, t0: float, stage: _Stage):
             stage.name = "validate"
             results = transform(files)
         else:
-            from .load import changed_monthly, existing_rows, lock, new_files, prepare_replacements, read_state
+            from .load import changed_masters, changed_monthly, existing_rows, lock, new_files, prepare_replacements, read_state
 
             if not args.dry_run:
                 stage.name = "lock"
                 lock(conn)
             stage.name = "read state"
             registered, open_records, db_keys = read_state(conn)
-            replacements = changed_monthly(raw_dir, registered)
+            replacements = changed_monthly(raw_dir, registered) + changed_masters(raw_dir, registered)
             prepare_replacements(conn, replacements, registered, open_records, db_keys)
             for r in replacements:
-                print(f"  {r.file_name} changed: its {r.first:%Y-%m} rows are replaced by the new version")
+                print(f"  {r.file_name} changed: " + (f"its {r.first:%Y-%m} rows are replaced by the new version"
+                                                      if r.first else "read again, changed rows update by key"))
             stage.name = "read files"
             files = new_files(raw_dir, registered)
             stage.name = "validate"

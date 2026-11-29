@@ -54,5 +54,7 @@ The catalog lives in Python and in a SQL seed table; a test checks they match.
 - Never load a row that failed validation. Never guess a value.
 - Quarantine detail names columns and codes, never values (values may be PII).
 - Keep the raw record for reprocessing; the archive keeps labels only.
-- A loaded key is never overwritten by a later file (it is quarantined as DUPLICATE_PRIMARY_KEY).
+- A loaded key of a transaction table is never overwritten by a later file (it is quarantined as
+  DUPLICATE_PRIMARY_KEY). Master tables (customers, employees, suppliers, products): a file row with a
+  loaded key and other values UPDATEs that row by key; master rows are never deleted (2026-11-29).
 - Data decisions (dates, duplicates, negatives, blank managers) are written down with an id (D1..Dn) and the user's choice.

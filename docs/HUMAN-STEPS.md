@@ -380,6 +380,27 @@ the new version (doc 04). The ETL role needs two new rights for that; only you c
 
 - [x] H13 done (2026-11-29; checked: DELETE only on the 6 transaction tables, source_file UPDATE only on its 4 columns, 13 policies)
 
+## H14 — Allow master files to update rows by key (2026-11-29) — ~3 min
+
+User decision 2026-11-29: a new or changed master file (customers, employees, suppliers, products) updates the
+rows whose key is already loaded instead of quarantining them as `DUPLICATE_PRIMARY_KEY`. Master rows are never
+deleted. Monthly transaction files keep replacing their month (H13). The ETL role needs UPDATE on the 4 master
+tables for that; only you can grant it.
+
+Until this step is done, a run that has a master row to update fails with `permission denied` and changes
+nothing (the transaction rolls back; a failure alert goes to Telegram). Runs without master updates work as before.
+
+1. supabase.com/dashboard → the Astra project (not Kata10) → **SQL Editor** → New query.
+2. Paste the whole file `sql/migrations/20261129140000_master_update_grants.sql` → **Run**.
+   It gives `astra_analyst` UPDATE on the non-key columns of customers, employees, suppliers and products
+   (plus `etl_run_id`, `source_row_number`, `loaded_at`). No DELETE, `astra_reporting` is unchanged.
+   Note (found after the run): `astra_analyst` already had table-level UPDATE on these tables since
+   `20261117090300_dataset_rls_and_grants.sql`, so this step added no new right and the key columns stay
+   updatable at the database level. The ETL never updates a key (`WHERE <pk> = %s`, key not in `SET`).
+3. Tell Claude "H14 done". Claude then checks the grants (read-only).
+
+- [x] H14 done (2026-11-29; checked: UPDATE on the 4 master tables, no DELETE, 4 `analyst_update` policies, `astra_reporting` no UPDATE)
+
 ## Open data decisions (reply with "accept defaults" or your choice)
 
 | ID | Question | Proposed default |
