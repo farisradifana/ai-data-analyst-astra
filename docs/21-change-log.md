@@ -1,8 +1,20 @@
 # 21 — Change log
 
-Last checked: 2026-11-29
+Last checked: 2026-12-01
 
 Built from `git log` (date, short hash, subject). Newest first. Dates are commit dates.
+
+## 2026-12-01
+
+- `repair_month.py --append-day` added 29 and 30 Nov to the 6 `_202611` files (320 sales, 34 service,
+  37 procurement, 49 inventory, 100 attendance, 32 expense rows). Run 3cd63343 replaced November (4,694 sales).
+- `scripts/impute_quarantine.py` (owner request: fill blanks with close values, fix bad values): 1,861 edits
+  on 1,855 open quarantine rows, logged in `dataset.quarantine_edit` with reason "estimate (impute_quarantine)".
+  Examples: `two` -> 2, `-1` -> 1, list price from standard cost x category ratio, missing amounts and stock
+  from medians or the nearest snapshot, placeholder keys (`EMP99999`, `PRD99999`, `CUS999999`, `SUP9999`) from
+  the closest price, the most-used supplier or buyer, or a stable pick within the branch. Run a2dfaf16 loaded
+  5,856 rows. 3 duplicate-key products dropped (a different product is loaded under the id). Open quarantine 0.
+  These values are estimates. 2025 references in doc 34 and `REFERENCE_2025` recomputed.
 
 ## 2026-11-29
 

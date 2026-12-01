@@ -81,16 +81,16 @@ def cmd_build(out: Path) -> int:
     return 0
 
 
-# 2025 reference values (doc 34, recomputed 2026-11-28 on the new database). check-live compares the tools
-# against them.
+# 2025 reference values (doc 34, recomputed 2026-12-01 after the quarantine rows were filled and loaded).
+# check-live compares the tools against them.
 REFERENCE_2025 = {
-    ("get_sales_kpis", "net_revenue"): 54299230750151,
-    ("get_sales_kpis", "completed_transactions"): 44714,
-    ("get_sales_kpis", "gross_margin_pct"): 18.57,
-    ("get_service_kpis", "service_revenue"): 69302574537,
-    ("get_service_kpis", "completed_orders"): 3620,
-    ("get_procurement_inventory", "po_count"): 6851,
-    ("get_attendance_kpis", "attendance_rate_pct"): 82.04,
+    ("get_sales_kpis", "net_revenue"): 55229926071185,
+    ("get_sales_kpis", "completed_transactions"): 45518,
+    ("get_sales_kpis", "gross_margin_pct"): 18.47,
+    ("get_service_kpis", "service_revenue"): 70645811307,
+    ("get_service_kpis", "completed_orders"): 3693,
+    ("get_procurement_inventory", "po_count"): 6976,
+    ("get_attendance_kpis", "attendance_rate_pct"): 82.07,
     ("get_attendance_kpis", "average_hours_worked"): 8.98,
 }
 SAMPLE = {"from_date": "2025-01-01", "to_date": "2025-12-31", "branch": "ALL", "dimension": "BRANCH"}

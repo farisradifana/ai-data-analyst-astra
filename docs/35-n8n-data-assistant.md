@@ -84,7 +84,8 @@ From the project folder, in PowerShell or cmd:
 4. In n8n: Workflows → Import from File → choose `n8n\build\astra_data_assistant.json`.
    If a node shows a credential warning, select the credential on that node.
 5. Open the workflow, click **Chat**, and ask: "Berapa net revenue 2025?"
-   The answer must be Rp 54.299.230.750.151 (doc 34, S1; Rp 54.269.362.661.171 before the 2026-11-28 database move).
+   The answer must be about Rp 55.229.926.071.185 (doc 34, S1, since the 2026-12-01 quarantine fill;
+   Rp 54.299.230.750.151 on 2026-11-28, Rp 54.269.362.661.171 before the database move).
 6. Leave the workflow inactive. Turn it on only if you want the chat to run while the editor is closed.
 
 The existing workflows (including "Customer service agent") are not changed.

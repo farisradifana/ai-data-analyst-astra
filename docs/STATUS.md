@@ -6,6 +6,17 @@ Astra International internal systems, data, or processes.
 Legend: DONE = verified in this session · PARTIAL = some sub-tasks done · TODO = not started ·
 BLOCKED = waits on a human step (see [HUMAN-STEPS.md](HUMAN-STEPS.md)).
 
+## November to 30 Nov, quarantine filled (2026-12-01) — DONE
+
+- 29 and 30 Nov appended to the 6 `_202611` files (`repair_month.py --append-day`). Run 3cd63343 replaced
+  November: 4,694 November sales, last date 2026-11-30.
+- Owner request: fill or fix every quarantine row. `scripts/impute_quarantine.py --apply` saved 1,861 logged
+  estimates on 1,855 rows (rules in the script header; old values in `dataset.quarantine_edit`). Run a2dfaf16
+  loaded 5,856 rows (incl. 4,004 that waited for 66 fixed products). 3 products became duplicate keys of
+  different products already loaded and were dropped with a reason. Open quarantine: 0.
+- The filled values are estimates, not source data. 2025 references recomputed (doc 34, `REFERENCE_2025`);
+  `.\astra n8n check-live` matches. Looker S1 for 2025 is now Rp 55,229,926,071,185.
+
 ## November 2026 loads (2026-11-29) — DONE (rebuilt files load on the next run)
 
 Two runs (2026-11-22, 2026-11-28) loaded inflated November files (363,704 sales vs about 4,700 a month).

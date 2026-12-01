@@ -48,41 +48,43 @@ The view totals match the base tables:
 - procurement cost;
 - attendance rows;
 - quarantine rows: 5,914 open, and 26,666 entered = open + archive (2026-11-18). On the new database
-  (2026-11-28): 118,792 open, 140,197 entered.
+  (2026-11-28): 118,792 open, 140,197 entered. On 2026-12-01 every open row was filled with an estimate or
+  dropped as a duplicate: 0 open.
 
 ## KPI catalogue
 
 The reference values are for calendar year 2025 (1 Jan – 31 Dec) unless the row says otherwise.
-They were recomputed from the views as `astra_reporting` on 2026-11-28, after the move to the new Supabase
-database (first values: 2026-11-18). After building each scorecard, set the date range to 2025 and compare.
+They were recomputed from the views as `astra_reporting` on 2026-12-01, after the quarantine rows were filled
+with estimates and loaded (`scripts/impute_quarantine.py`, doc 21); earlier values: 2026-11-18 and 2026-11-28
+(new Supabase database). After building each scorecard, set the date range to 2025 and compare.
 A different number means a filter or an aggregation is wrong.
 
 | # | KPI | Looker formula (calculated field) | Source and filter | 2025 reference |
 |---|---|---|---|---:|
-| S1 | Net revenue | `SUM(net_amount)` | `v_sales_daily`, status COMPLETED | Rp 54,299,230,750,151 |
-| S2 | Gross sales | `SUM(gross_amount)` | same | Rp 57,160,539,492,828 |
-| S3 | Discount rate | `SUM(discount_amount) / SUM(gross_amount)` | same | 5.01 % |
-| S4 | Completed transactions | `SUM(transaction_count)` | same | 44,714 |
-| S5 | Average order value | `SUM(net_amount) / SUM(transaction_count)` | same | Rp 1,214,367,553 |
-| S6 | Units sold | `SUM(units)` | same | 134,300 |
-| S7 | Gross margin % | `SUM(gross_margin) / SUM(net_amount)` | same, and product category ≠ UNKNOWN | 18.57 % |
-| S8 | Cancellation rate | `SUM(CASE WHEN transaction_status = "CANCELLED" THEN transaction_count ELSE 0 END) / SUM(transaction_count)` | `v_sales_daily`, all statuses | 9.99 % (5,588 / 55,951) |
-| C1 | Buying customers per month | `SUM(buying_customers)` at one month × customer type, or summed over types for one month | `v_customer_activity_monthly` | Dec 2025: 3,625 |
+| S1 | Net revenue | `SUM(net_amount)` | `v_sales_daily`, status COMPLETED | Rp 55,229,926,071,185 |
+| S2 | Gross sales | `SUM(gross_amount)` | same | Rp 58,138,717,236,375 |
+| S3 | Discount rate | `SUM(discount_amount) / SUM(gross_amount)` | same | 5.00 % |
+| S4 | Completed transactions | `SUM(transaction_count)` | same | 45,518 |
+| S5 | Average order value | `SUM(net_amount) / SUM(transaction_count)` | same | Rp 1,213,364,517 |
+| S6 | Units sold | `SUM(units)` | same | 136,640 |
+| S7 | Gross margin % | `SUM(gross_margin) / SUM(net_amount)` | same, and product category ≠ UNKNOWN | 18.47 % |
+| S8 | Cancellation rate | `SUM(CASE WHEN transaction_status = "CANCELLED" THEN transaction_count ELSE 0 END) / SUM(transaction_count)` | `v_sales_daily`, all statuses | 10.01 % (5,700 / 56,953) |
+| C1 | Buying customers per month | `SUM(buying_customers)` at one month × customer type, or summed over types for one month | `v_customer_activity_monthly` | Dec 2025: 3,693 |
 | C2 | New customers | `COUNT(customer_id)` | `v_customers_public`, by `registration_date` | 12,314 |
-| A1 | Service revenue | `SUM(total_amount)` | `v_service_daily`, status COMPLETED | Rp 69,302,574,537 |
-| A2 | Completed service orders | `SUM(order_count)` | same | 3,620 |
-| A3 | Parts share of service revenue | `SUM(parts_amount) / SUM(total_amount)` | same | 79.00 % |
-| P1 | Committed PO value | `SUM(total_cost)` | `v_procurement_monthly`, status ≠ CANCELLED | Rp 413,624,774,261,733 |
-| P2 | PO count | `SUM(po_count)` | same | 6,851 |
-| P3 | Overdue open POs (now) | `SUM(overdue_po_count)` | `v_procurement_monthly`, no date filter | 42,008 (on 2026-11-28) |
-| I1 | Inventory value (latest) | `SUM(stock_value)` | `v_inventory_latest`, no date filter | Rp 1,707,338,708,875,387 |
-| I2 | Items below reorder point | `SUM(CASE WHEN below_reorder_point THEN 1 ELSE 0 END)` | same | 1,873 of 16,957 |
-| E1 | Approved operating expenses | `SUM(amount)` | `v_expenses_monthly`, approval APPROVED | Rp 123,962,946,444 |
-| H1 | Attendance rate | `SUM(CASE WHEN attendance_status IN ("PRESENT","LATE") THEN attendance_count ELSE 0 END) / SUM(attendance_count)` | `v_attendance_daily` | 82.04 % |
-| H2 | Late rate (of those present) | LATE count / (PRESENT + LATE count) | same | 10.90 % |
-| H3 | Absence rate | ABSENT count / all | same | 9.09 % |
+| A1 | Service revenue | `SUM(total_amount)` | `v_service_daily`, status COMPLETED | Rp 70,645,811,307 |
+| A2 | Completed service orders | `SUM(order_count)` | same | 3,693 |
+| A3 | Parts share of service revenue | `SUM(parts_amount) / SUM(total_amount)` | same | 78.97 % |
+| P1 | Committed PO value | `SUM(total_cost)` | `v_procurement_monthly`, status ≠ CANCELLED | Rp 421,399,395,364,242 |
+| P2 | PO count | `SUM(po_count)` | same | 6,976 |
+| P3 | Overdue open POs (now) | `SUM(overdue_po_count)` | `v_procurement_monthly`, no date filter | 6,755 (on 2026-12-01) |
+| I1 | Inventory value (latest) | `SUM(stock_value)` | `v_inventory_latest`, no date filter | Rp 2,132,417,766,790,377 (on 2026-12-01) |
+| I2 | Items below reorder point | `SUM(CASE WHEN below_reorder_point THEN 1 ELSE 0 END)` | same | 1,622 of 16,518 (on 2026-12-01) |
+| E1 | Approved operating expenses | `SUM(amount)` | `v_expenses_monthly`, approval APPROVED | Rp 124,418,692,619 |
+| H1 | Attendance rate | `SUM(CASE WHEN attendance_status IN ("PRESENT","LATE") THEN attendance_count ELSE 0 END) / SUM(attendance_count)` | `v_attendance_daily` | 82.07 % |
+| H2 | Late rate (of those present) | LATE count / (PRESENT + LATE count) | same | 10.89 % |
+| H3 | Absence rate | ABSENT count / all | same | 9.07 % |
 | H4 | Average hours worked | `SUM(hours_worked) / SUM(timed_count)` | same | 8.98 h |
-| Q1 | Rows still to fix | `SUM(open_records)` | `v_quarantine_monitor` | 118,792 (on 2026-11-28) |
+| Q1 | Rows still to fix | `SUM(open_records)` | `v_quarantine_monitor` | 0 (on 2026-12-01) |
 | Q2 | Rows graduated | `SUM(records)` where event = GRADUATED | `v_quarantine_flow_daily` | (by date) |
 | Q3 | Load rate per run | `SUM(rows_loaded) / SUM(rows_read)` | `v_etl_run_summary` | (per run) |
 
