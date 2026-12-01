@@ -18,7 +18,8 @@
   Rules:
   - A service that already runs (port in use, or a bridge started by hand) is not started twice. The supervisor
     checks again every minute and takes over when it has stopped.
-  - Exit code 2 (configuration error) or 3 (Telegram conflict or webhook set): not restarted.
+  - Exit code 3 (Telegram conflict or webhook set), or 2 (configuration error) within 2 minutes of the start:
+    not restarted. A later exit 2 is restarted like any other exit.
   - Other exits: restarted after 30 seconds. 5 quick failures in a row (each under 2 minutes): not restarted.
     The bridge ends after 1440 minutes by design and is restarted.
   - Logs in logs\background\ (gitignored): supervisor.log, and <service>.out.log / .err.log, one previous copy kept.
@@ -56,7 +57,7 @@ $ExternalRecheckSeconds = 60
 $QuickRunSeconds = 120
 $MaxQuickFailures = 5
 $WaitForDependencySeconds = 180
-$NoRestartCodes = @(2, 3)
+$NoRestartCodes = @(2, 3)   # 2 only within $QuickRunSeconds of the start (see the loop)
 
 function Write-Log([string]$Message) {
     New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
@@ -132,7 +133,9 @@ function Invoke-Supervisor {
                     $code = $st.Proc.ExitCode
                     $ran = [int]($now - $st.Started).TotalSeconds
                     $st.Proc = $null
-                    if ($NoRestartCodes -contains $code) {
+                    # Code 2 means a configuration error only at start-up. Later it is restarted like any exit
+                    # (2026-11-29: astra.cmd edited while the bridge ran made cmd.exe exit 2 after 24 h).
+                    if (($code -eq 3) -or ($code -eq 2 -and $ran -lt $QuickRunSeconds)) {
                         $st.Done = $true
                         Write-Log "$($s.Name) exited with code $code after $ran s; not restarted (see $($s.Name).err.log)"
                         continue

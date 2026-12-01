@@ -60,6 +60,7 @@ Details: [doc 35](35-n8n-data-assistant.md).
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| Telegram bot does not answer; `.stra background status` shows `bridge stopped` | The bridge exited and was not restarted (exit 3: webhook or another reader; exit 2 at start: settings). Editing `astra.cmd` while a service runs can also end it with a wrong code | Read `logsackgroundridge.out.log`, fix the cause, then `.stra background stop` and `.stra background start`. Resend the question. Edit `astra.cmd` only while the background services are stopped |
 | Commands in `astra.cmd` fail or labels are not found | `astra.cmd` lost its CRLF line endings | Rewrite the file with CRLF. Then run `.\astra bogus`: it must exit with code 2 |
 | `.\astra` prints only usage | No command given. It never starts a load | Add a command, for example `.\astra etl --dry-run` |
 | `ModuleNotFoundError: astra_etl` when you run `python -m astra_etl` yourself | `PYTHONPATH` is not set | Use `.\astra etl ...`. The launcher sets `PYTHONPATH` to `src` |

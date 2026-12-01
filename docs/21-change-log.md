@@ -16,6 +16,14 @@ Built from `git log` (date, short hash, subject). Newest first. Dates are commit
   5,856 rows. 3 duplicate-key products dropped (a different product is loaded under the id). Open quarantine 0.
   These values are estimates. 2025 references in doc 34 and `REFERENCE_2025` recomputed.
 
+## 2026-12-01
+
+- Telegram bot stopped answering after 29 Nov 21:11: the bridge reached its 24 h limit normally, but cmd.exe then
+  exited 2 because `astra.cmd` had been edited while it ran (cmd reads a running batch file by byte position).
+  The supervisor treats 2 as a configuration error and did not restart it. `scripts/background.ps1` now treats
+  exit 2 as fatal only within 2 minutes of the start. Background services restarted; bridge running again
+  (messages sent while it was stopped are skipped by design: resend them)
+
 ## 2026-11-29
 
 - Master files (customers, employees, suppliers, products; owner decision): a row of a new or changed file whose key is already loaded with other values updates that row by its key (no `DUPLICATE_PRIMARY_KEY`). New keys are inserted. Master rows are never deleted, because the transaction tables point at them. A changed master file is read again (its open quarantine rows are replaced). Rows already in quarantine keep the strict rule. Needs migration `20261129140000_master_update_grants.sql` (H14) (docs 04, 07, 31)
